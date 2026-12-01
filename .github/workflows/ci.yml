@@ -90,11 +90,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install toolchain, QEMU and OVMF
+      - name: Install regression dependencies
+        env:
+          REGRESS_GROUPS: ${{ matrix.groups }}
         run: |
-          sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends \
-            nasm python3 python3-numpy qemu-system-x86 ovmf ovmf-ia32
+          set -- nasm python3 python3-numpy qemu-system-x86
+          # Only the hardware group boots UEFI images.
+          case " $REGRESS_GROUPS " in
+            *" hw "*) set -- "$@" ovmf ovmf-ia32 ;;
+          esac
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get -o Acquire::Retries=3 install -y -q --no-install-recommends "$@"
 
       - name: tools/regress.sh (${{ matrix.flavour }} / ${{ matrix.groups }})
         shell: bash
