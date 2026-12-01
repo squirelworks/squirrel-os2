@@ -66,6 +66,9 @@ Uppercase letters and `+ * % ! ? : _` are sent with Shift. In graphics mode the 
 `<gfx>` reads the text drawn with the kernel's font off a screen dump (any pixel
 offset, any colours) and prints each run of it as a `gfx: ...` line after the text
 screen, so a check can look for words in windows (1.6.0).
+`<wait-text:NEEDLE>` also reports text observed during a wait if it has vanished
+by the final read. When a retryable check exhausts its attempts, the log shows
+the final attempt's captured text and graphics output beneath the failure line.
 
 The hidden shell command `trap` executes `ud2` to show the CPU exception report, and
 `overflow` makes the shell run off its own stack to show the stack-overflow report (KB-17).
