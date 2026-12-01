@@ -8,7 +8,7 @@
 #                BOOTIA32.EFI, each carrying os.img (OS2-HW H.1); also left as files
 #   data.img     a 4 MB SQFS data disk with the sample programs (made only
 #                if missing, so your files survive a rebuild; --fresh remakes it)
-# Needs nasm and python3. Run it from anywhere.
+# Needs NASM, Python 3, GCC and GNU binutils for x86-64 ELF.
 # Optional: LM_BOOT64=1 builds only the long-mode flavour into os.img (CI / regress
 # always build both images).
 set -e
@@ -16,14 +16,15 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 out=$root/build
 mkdir -p "$out"
 python3 "$root/tools/mkstrings.py" --check
+sh "$root/tools/build-kernel-c.sh" "$out"
 lm64_def=
 [ "$LM_BOOT64" = 1 ] && lm64_def=-DLM_BOOT64
 (cd "$root/kernel" && nasm -f bin boot.asm -o "$out/boot.bin" \
-    && nasm -f bin $lm64_def pm.asm -o "$out/pm.bin")
+    && nasm -f bin -i "$out/" $lm64_def pm.asm -o "$out/pm.bin")
 cat "$out/boot.bin" "$out/pm.bin" > "$out/os.img"
 # Second flavour: boot stays in long mode (unless this run already is that build)
 if [ "$LM_BOOT64" != 1 ]; then
-    (cd "$root/kernel" && nasm -f bin -DLM_BOOT64 pm.asm -o "$out/pm-lm64.bin")
+    (cd "$root/kernel" && nasm -f bin -i "$out/" -DLM_BOOT64 pm.asm -o "$out/pm-lm64.bin")
     cat "$out/boot.bin" "$out/pm-lm64.bin" > "$out/os-lm64.img"
     rm -f "$out/pm-lm64.bin"
 else

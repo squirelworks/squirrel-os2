@@ -1755,6 +1755,13 @@ puthex:
 ; part at KHIGH_LIMIT. See documentation/kernel/kernel-image.md.
 section .high vstart=KHIGH_BASE follows=.text align=16
 khigh_start:
+; Keep the linked payload first. Its VMA is pinned by kernel/c/kernel.ld.
+%if KHIGH_BASE != 0x100000
+%error update kernel/c/kernel.ld to match KHIGH_BASE
+%endif
+kernel_c_probe:
+incbin "kernel-c.bin"
+align 16
 %include "smp.asm"
 %include "lm.asm"
 %include "browser.asm"

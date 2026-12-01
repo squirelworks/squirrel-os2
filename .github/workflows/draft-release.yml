@@ -57,7 +57,7 @@ jobs:
           git merge-base --is-ancestor HEAD origin/main || { echo "target is not on main"; exit 1; }
 
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q nasm
+        run: sudo apt-get update -q && sudo apt-get install -y -q nasm gcc binutils
 
       - name: Build the images
         run: |

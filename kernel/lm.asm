@@ -198,6 +198,8 @@ cmd_lmtest_run:
     mov dword [lm_res+4], 0
     mov dword [lm_res+8], 0
     mov dword [lm_res+12], 0
+    mov dword [lm_c_result], 0
+    mov dword [lm_c_result+4], 0
     mov eax, lm_selftest
     call lm_call
     jc .nolm
@@ -209,6 +211,10 @@ cmd_lmtest_run:
     cmp dword [lm_res+8], 0x00000001    ; and its high half
     jne .say
     cmp dword [lm_res+12], 8            ; a push moved rsp by 8 bytes
+    jne .say
+    cmp dword [lm_c_result], 3         ; rotate 0x8000000000000001 in C
+    jne .say
+    cmp dword [lm_c_result+4], 0
     jne .say
     mov esi, lm_m_pass
 .say:
@@ -241,6 +247,11 @@ lm_selftest:
     sub rax, rsp
     pop rcx
     mov [rel lm_res+12], eax
+    mov rdi, 0x8000000000000001        ; SysV AMD64 argument 1
+    sub rsp, 8                        ; 16-byte aligned before call
+    call kernel_c_probe
+    add rsp, 8
+    mov [rel lm_c_result], rax
     ret
 BITS 32
 
@@ -256,6 +267,7 @@ lm_esp         dd 0
 lm_cr3         dd 0             ; saved PAE CR3
 lm_cr4         dd 0
 lm_res         times 4 dd 0
+lm_c_result    dq 0
 lm_probe_addr  dd 0             ; VA for lm_probe64 / lmpage
 
 ; ---------- 2.9-lm-kernel (IDT): 64-bit IDT + TSS with IST ----------

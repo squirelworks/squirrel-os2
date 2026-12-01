@@ -170,11 +170,11 @@ The old 2.1–2.9 bridge plan in `documentation/plannedmilestones.md`, renumbere
 
 **CONTINUANCE 3a (before 2.9-lm-kernel):** new 2.9+ kernel subsystems may use
 freestanding C; NASM remains for boot/entry stubs and existing code. Recorded
-in `documentation/architecture/overview.md` (cite squirrelsoft
-`docs/CONTINUANCE.md` decision 3a). Docs only until a later PR wires the
-compiler into `tools/build.sh`.
+in `documentation/architecture/overview.md` (see squirrelsoft
+`docs/CONTINUANCE.md` decision 3a).
 
 - [x] x86-64 long-mode kernel and 64-bit paging (entry #154; IDT stay #189; paging #193; stay+thunks #196; boot64 #204; ring-3 stay #231; x86_64 suite flavour / `REGRESS_FLAVOUR=lm64` → mark **`2.9.0`**)
+- [x] Freestanding C build and linked AMD64 probe (#212, **2.9.25**). Check `lm-test` in both flavours.
 - [x] SMP scheduler (2.8-smp-ap, 2.8-smp-sched, #154)
 - [x] PAE and NX (2.8-pae, #180)
 - [x] H.1 UEFI loader

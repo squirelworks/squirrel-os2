@@ -172,8 +172,9 @@ class Session:
 def build(out):
     subprocess.check_call([sys.executable, os.path.join(ROOT, 'tools', 'mkstrings.py'), '--check'])
     kernel = os.path.join(ROOT, 'kernel')
+    subprocess.check_call(['sh', os.path.join(ROOT, 'tools', 'build-kernel-c.sh'), out])
     subprocess.check_call(['nasm', '-f', 'bin', 'boot.asm', '-o', f'{out}/boot.bin'], cwd=kernel)
-    subprocess.check_call(['nasm', '-f', 'bin', 'pm.asm', '-o', f'{out}/pm.bin'], cwd=kernel,
+    subprocess.check_call(['nasm', '-f', 'bin', '-i', f'{out}/', 'pm.asm', '-o', f'{out}/pm.bin'], cwd=kernel,
                           stderr=subprocess.DEVNULL)
     with open(f'{out}/os.img', 'wb') as f:
         for part in ('boot.bin', 'pm.bin'):

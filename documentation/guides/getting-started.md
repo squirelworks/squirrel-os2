@@ -2,7 +2,8 @@
 
 ## Building and running
 
-Requirements: NASM and Python 3 to build; QEMU (or another PC emulator) to run.
+Requirements for builds are NASM, Python 3, GCC, and GNU binutils targeting x86-64 ELF.
+Use QEMU or another PC emulator to run the images.
 The machine needs a Pentium Pro-class CPU (CPUID, FPU, PAE) and at least 4 MB of memory.
 
 The quick way (0.9.3):
@@ -33,9 +34,11 @@ Other emulators:
 The manual way:
 
 ```bash
+mkdir -p build
+sh tools/build-kernel-c.sh "$PWD/build"
 cd kernel
 nasm -f bin boot.asm -o boot.bin
-nasm -f bin pm.asm -o pm.bin
+nasm -f bin -i ../build/ pm.asm -o pm.bin
 cat boot.bin pm.bin > os.img
 qemu-system-i386 -drive format=raw,file=os.img
 ```
