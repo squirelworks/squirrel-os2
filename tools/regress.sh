@@ -183,6 +183,7 @@ check() {   # check NAME EXPECTED KEYS...
         n=$((n + 1))
     done
     echo "FAIL $name (expected: $want)"; fail=1
+    printf '%s\n' "$screen" | sed 's/^/    /'
 }
 check_all() {   # check_all NAME 'WANT1|WANT2|...' KEYS...: every WANT must be on the screen
     name=$1; wants=$2; shift 2
@@ -201,6 +202,7 @@ check_all() {   # check_all NAME 'WANT1|WANT2|...' KEYS...: every WANT must be o
         n=$((n + 1))
     done
     echo "FAIL $name (missing:$missing)"; fail=1
+    printf '%s\n' "$screen" | sed 's/^/    /'
 }
 check_all_retry() { check_all "$@"; }
 check_retry() { check "$@"; }

@@ -24,7 +24,7 @@ QEMU_BIN picks the emulator (default qemu-system-i386; qemu-system-x86_64 for
 long mode and SMP, 2.8, and for 64-bit UEFI firmware), QEMU_TEXT the address the text screen is read from
 (default 0xb8000; a UEFI boot keeps it in RAM at 0x1f8000, OS2-HW H.2). The 80x25 VGA text buffer is printed at the end.
 """
-import os, socket, subprocess, sys, tempfile, time
+import os, shutil, socket, subprocess, sys, tempfile, time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -253,13 +253,16 @@ def main():
     path = os.path.join(tmp, 'mon')
     dump = os.path.join(tmp, 'vga.bin')
     gfx = []                            # text read from graphics mode
-    qemu = subprocess.Popen([os.environ.get('QEMU_BIN', 'qemu-system-i386'), '-display', 'none',
+    matched_text = {}                   # text observed before the final screen read
+    command = [os.environ.get('QEMU_BIN', 'qemu-system-i386'), '-display', 'none',
                              '-drive', (f'format=raw,file={image},index=2,media=cdrom' if cdrom
                                         else f'format=raw,file={image},if=floppy' if boot
                                         else f'format=raw,file={image},index=0,media=disk'),
                              *boot, *drives, *extra,
-                             '-monitor', f'unix:{path},server,nowait'])
+                             '-monitor', f'unix:{path},server,nowait']
+    qemu = sock = None
     try:
+        qemu = subprocess.Popen(command)
         for _ in range(50):
             if os.path.exists(path):
                 break
@@ -288,9 +291,11 @@ def main():
                 else:
                     needle, timeout_s = body, (45.0 if lm64 else 20.0)
                 wait_dump = os.path.join(tmp, 'wait.bin')
-                deadline = time.time() + timeout_s
-                while time.time() < deadline:
-                    if needle in read_text_screen(sock, wait_dump, text_addr):
+                deadline = time.monotonic() + timeout_s
+                while time.monotonic() < deadline:
+                    screen = read_text_screen(sock, wait_dump, text_addr)
+                    if needle in screen:
+                        matched_text[needle] = None
                         break
                     time.sleep(0.5)
                 continue
@@ -314,7 +319,6 @@ def main():
                 time.sleep(0.2)
                 keep = os.environ.get('QEMU_SHOTS')    # 2.2: keep the dumps
                 if keep:
-                    import shutil
                     shutil.copy(shot, os.path.join(keep, f'shot{len(os.listdir(keep))}.ppm'))
                 gfx += gfx_text(shot)
                 continue
@@ -338,10 +342,18 @@ def main():
         # OS2-HW H.2: on a UEFI boot the text screen lives in RAM at GOP_SHADOW
         screen = read_text_screen(sock, dump, text_addr)
         print(screen)
+        for needle in matched_text:
+            if needle not in screen:
+                print(needle)
         for line in gfx:
             print(line[1:] if line.startswith('\x00') else 'gfx: ' + line)
     finally:
-        qemu.kill()
+        if sock is not None:
+            sock.close()
+        if qemu is not None:
+            qemu.kill()
+            qemu.wait()
+        shutil.rmtree(tmp)
 
 
 if __name__ == '__main__':
