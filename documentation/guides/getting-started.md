@@ -10,6 +10,7 @@ The quick way (0.9.3):
 ```bash
 tools/build.sh          # build/os.img, build/floppy.img, build/cd.iso, and build/data.img with the sample programs
 tools/run.sh            # QEMU: boot os.img with data.img as the data disk
+tools/run.sh --lm64     # QEMU x86-64: boot the everyday long-mode image
 tools/run.sh --floppy   # the same, booting from the floppy image
 ```
 
