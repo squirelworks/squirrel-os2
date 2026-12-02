@@ -245,8 +245,10 @@ klog_char:
     pop edi
     ret
 
-; at least 128 bytes free: the oldest lines go
+; At least 128 bytes free: the oldest lines go. Preserve the caller's
+; registers, including the event text in ESI and the process in EDI.
 klog_room:
+    pushad
 .again:
     mov ecx, [klog_len]
     cmp ecx, KLOG_SIZE - 128
@@ -268,6 +270,7 @@ klog_room:
 .all:
     mov dword [klog_len], 0
 .r:
+    popad
     ret
 
 ; esi = what, edi = PCB: "what NAME (pid N)" or "what pid N"
