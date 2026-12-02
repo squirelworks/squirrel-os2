@@ -795,7 +795,10 @@ check cp-rate-boot  'scheme 2 Plum, dblclick 70, swap 0, speed 2, rate 4, delay 
 check_all cp-time   'gfx: The clock is set.|gfx: 12:34:5' control '<ret>' '<pause>' '<down>' '<down>' '<down>' '<down>' '<down>' '<down>' '<down>' '<ret>' '12:34:56' '<ret>' '<pause>' '<gfx>'
 check cp-date-bad   'gfx: That is not a date or time.' control '<ret>' '<pause>' '<down>' '<down>' '<down>' '<down>' '<down>' '<down>' '<ret>' '2029-13-01' '<ret>' '<pause>' '<gfx>'
 check cp-cmd-date   'date 2030-07-04 time 08:00:0' 'control date 2030-07-04' '<ret>' 'control time 08:00:00' '<ret>'
-check cp-bad        'control: show | scheme 0-3' 'control speed 9' '<ret>'
+check cp-classic    'scheme 4 Classic'      'control scheme 4' '<ret>' 'control show' '<ret>'
+check cp-luna       'scheme 5 Luna'         'control scheme 5' '<ret>' 'control show' '<ret>'
+check cp-theme-boot 'scheme 5 Luna'         'control show' '<ret>'
+check cp-bad        'control: show | scheme 0-5' 'control scheme 6' '<ret>'
 check cptest        'cp: PASS'              cptest '<ret>' '<pause>'
 check cp-text       'systest: PASS'         cptest '<ret>' '<pause>' systest '<ret>'
 disk=$pm_disk

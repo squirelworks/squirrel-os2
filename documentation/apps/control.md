@@ -4,7 +4,7 @@
 
 | Row | Values | Setting name |
 |-----|--------|--------------|
-| Colours | Warp, Forest, Plum, Slate | `scheme` 0-3 |
+| Colours | Warp, Forest, Plum, Slate, Classic, Luna | `scheme` 0-5 |
 | Double-click | 10 to 200 ticks (100 ticks a second), in steps of 10 | `dblclick` |
 | Swap buttons | No, Yes | `swap` 0-1 |
 | Mouse speed | Slow (half), Normal, Fast (double) | `speed` 1-3 |
@@ -21,6 +21,12 @@ A colour scheme sets the desktop and the title bars (focused and idle):
 | Forest | green | brown | dark grey |
 | Plum | magenta | red | dark grey |
 | Slate | dark grey | blue | black |
+| Classic | teal | navy | dark grey |
+| Luna | bright blue | royal blue | navy |
+
+Warp remains the default. Classic and Luna add desktop and title-bar colours
+using the same widgets and metrics as Warp. Saved scheme numbers 0–3 retain
+their meaning. Use `control scheme 4` for Classic or `control scheme 5` for Luna.
 
 ## Keys and mouse
 
