@@ -38,6 +38,16 @@ def checksum(name11):
     return s
 
 
+def short_name(entry):
+    base = entry[:8].decode('latin-1').rstrip()
+    ext = entry[8:11].decode('latin-1').rstrip()
+    if entry[12] & 0x08:
+        base = base.lower()
+    if entry[12] & 0x10:
+        ext = ext.lower()
+    return base + ('.' + ext if ext else '')
+
+
 def fmt(path, size_kb, bits, part, label):
     total = size_kb * 2
     base = 2048 if part else 0
@@ -251,20 +261,15 @@ class Volume:
             else:
                 lslots = []
             if name is None:
-                b = e[:8].decode('latin-1').rstrip()
-                x = e[8:11].decode('latin-1').rstrip()
-                if e[12] & 0x08:
-                    b = b.lower()
-                if e[12] & 0x10:
-                    x = x.lower()
-                name = b + ('.' + x if x else '')
+                name = short_name(e)
             out.append((name, o, lslots + [o]))
             lfn, lslots, want = {}, [], 0
         return out
 
     def find(self, cl, name):
+        wanted = name.upper()
         for n, o, s in self.entries(cl):
-            if n.upper() == name.upper():
+            if n.upper() == wanted or short_name(self.img[o:o + 32]).upper() == wanted:
                 return o, s
         return None, None
 
