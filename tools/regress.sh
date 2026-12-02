@@ -1261,8 +1261,9 @@ check notepad-ask   'gfx: Save changes? y/n' 'run notepad' '<ret>' '<pause>' 'x'
 check_retry notepad-quit 'systest: PASS'    'run notepad' '<ret>' '<pause>' 'x' '<esc>' '<pause>' 'n' '<pause>' '<pause>' systest '<ret>'
 check_retry notepad-hl 'notepad: PASS'      'run notepad -test' '<ret>' '<wait-text:notepad: PASS>'
 # C.2: grapher (explicit, polar, parametric, implicit, inequalities, sliders; roots, extrema, intersections, trace)
-# 1.25s lm64 pauses: self-test needs ~30s wall-clock under CI (ccf061b still
-# red after 14 pauses × 5 retries). Extra pauses + 8× retry.
+# lm64: long self-test under CI load; bound retries (hang was lm64_call32
+# nest-cur race — frame now rides rbx). Two attempts keep the all-timeout
+# path short once the guest finishes inside the wait-text window.
 check_bounded 2 grapher 'grapher: PASS'     'run grapher test' '<ret>' '<wait-text:grapher: PASS>'
 # lm64: root-find + OCR after the long grapher self-test lags under CI
 # (eab8f70 shard 2 missed both root lines). Extra settle + retry OCR.
@@ -1403,8 +1404,8 @@ python3 "$root/tools/sqfs.py" "$sq" get 'disk image.img' "$out/floppy27b.img"
 fatok fat-loop-fsck "$out/floppy27b.img"
 disk=$saved_disk; target=$saved_target
 # C.4: spreadsheet with charts
-# lm64: fill-down to G99 + chart ink under CI load exceeds the default 45s
-# wait (8× timeouts on #233 shard 2); poll up to 120s.
+# lm64: fill-down to G99 + chart ink; poll up to 120s. Bound retries (see
+# grapher — same lm64_call32 nest-frame race).
 check_bounded 2 sheet 'sheet: PASS'         'run sheet test' '<ret>' '<wait-text:sheet: PASS:120>'
 check_all sheet-calc 'gfx: A3: =A1*A2+1|gfx: = 7' 'run sheet' '<ret>' '<pause>' '2' '<ret>' '3' '<ret>' '=A1*A2+1' '<ret>' '<up>' '<pause>' '<gfx>'
 # lm64: chart redraw after ctrl-g trails under CI load (eab8f70 shard 2
