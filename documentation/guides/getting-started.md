@@ -82,6 +82,8 @@ some of the check groups, the `if in_group NAME` blocks in `tools/regress.sh`, a
 `REGRESS_GROUPS='progs wps' tools/regress.sh`. A group keeps its disk images and servers
 to itself, so a new check goes into the group whose disk it uses. A new group also needs
 a place in one shard of the CI matrix; `regress` fails if a group is left out.
+Each invocation uses its own directory under `TMPDIR` (default `/tmp`). The
+script removes it after a successful run and prints its location after a failure.
 
 ## Stress run
 
