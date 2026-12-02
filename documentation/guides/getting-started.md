@@ -59,27 +59,22 @@ python3 tools/sqfs.py data.img put hello      # then in the OS: run hello world
 
 ## Native sqgui smoke demo
 
-The optional `sqguidemo` is a freestanding i386 ELF32 program. It uses the
-SquirrelSoft `sqgui` drawing core and the OS/2 window syscalls through `int 0x80`.
-It builds independently of the kernel C milestone. Build dependencies are NASM,
-GCC targeting i386 ELF, GNU ELF `ld`, and a local `squirrelsoft` checkout. The
-drawing source, header, and generated font come from `libs/sqgui`. The demo uses
-two palette entries and does not need SDL2, hosted libc, or the widget layer.
-The tested Soft revision is `688df0b76b6b8389187440e7b979c55bbc970a3b`.
+SquirrelSoft owns the optional native `sqguidemo` and its Zig build under
+`libs/sqgui/os2/`. It uses the existing i386 ELF32 loader and `int 0x80`
+window syscalls. Use a SquirrelSoft checkout with the native demo from issue
+[`squirrelsoft#30`](https://github.com/squirelworks/squirrelsoft/issues/30).
 
 ```sh
 tools/build.sh
-sh tools/build-sqgui-demo.sh ../squirrelsoft
-sh tools/smoke-sqgui-demo.sh
+(cd ../squirrelsoft && sh libs/sqgui/os2/build.sh)
+sh tools/smoke-sqgui-demo.sh ../squirrelsoft/libs/sqgui/build/sqguidemo
 ```
 
 The smoke script needs Python 3 and QEMU on a host that supports the harness's
 Unix monitor socket. It creates a temporary SQFS disk, opens the window, sends
-`x` and Alt+F4, and requires `sqgui-native: PASS` on return to text mode. The app
-checks a background pixel and a glyph pixel after blitting and verifies that the key event arrived
-before the close event. For the long-mode boot image, set
-`QEMU_BIN=qemu-system-x86_64` and pass `build/sqgui-demo/sqguidemo` and
-`build/os-lm64.img` as the script's two arguments.
+Space and Alt+F4, and requires `sqgui: PASS` on return to text mode. The app
+must process a paint event and the Space toggle and successfully submit its
+frames for this result.
 
 ## Regression run
 
