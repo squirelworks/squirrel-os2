@@ -76,7 +76,7 @@ sh tools/smoke-sqgui-demo.sh
 The smoke script needs Python 3 and QEMU on a host that supports the harness's
 Unix monitor socket. It creates a temporary SQFS disk, opens the window, sends
 `x` and Alt+F4, and requires `sqgui-native: PASS` on return to text mode. The app
-checks a visible pixel after blitting and checks that the key event arrived
+checks a background pixel and a glyph pixel after blitting and verifies that the key event arrived
 before the close event. For the long-mode boot image, set
 `QEMU_BIN=qemu-system-x86_64` and pass `build/sqgui-demo/sqguidemo` and
 `build/os-lm64.img` as the script's two arguments.

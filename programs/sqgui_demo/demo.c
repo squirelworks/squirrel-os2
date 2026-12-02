@@ -28,10 +28,13 @@ static int redraw(int window, int saw_key)
         indices[i] = pixels[i] == 0xffffffffu ? WHITE : BLUE;
 
     const uint32_t blit[] = { WD_BLIT, 0, 0, WIDTH, HEIGHT, UINT32_MAX, (uintptr_t)indices };
-    const uint32_t readback[] = { WD_PIXEL, 0, 0, 0, 0, 0, 0 };
+    const uint32_t background[] = { WD_PIXEL, 0, 0, 0, 0, 0, 0 };
+    /* A set pixel in the first 's' of the pinned 5x7 font. */
+    const uint32_t glyph[] = { WD_PIXEL, 6, 7, 0, 0, 0, 0 };
     return native_call(SYS_WINDRAW, window, (uintptr_t)blit) == 0 &&
            native_call(SYS_WINFLUSH, window, 0) == 0 &&
-           native_call(SYS_WINDRAW, window, (uintptr_t)readback) == BLUE;
+           native_call(SYS_WINDRAW, window, (uintptr_t)background) == BLUE &&
+           native_call(SYS_WINDRAW, window, (uintptr_t)glyph) == WHITE;
 }
 
 int demo_main(void)
