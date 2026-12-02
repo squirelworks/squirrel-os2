@@ -11,7 +11,7 @@ A box "names a check" when its text contains:
   - a backtick glob like `fat12-*` / `cp-*` that matches regress check names.
 
 Harness inventory is the set of names passed to `check`, `check_all`,
-`check_all_retry`, `check_retry` and `check_none` in tools/regress.sh.
+`check_all_retry`, `check_retry`, `check_bounded` and `check_none` in tools/regress.sh.
 Known historical mismatches can be listed in tools/docs_lint_allowlist.txt
 without reticking many boxes.
 """
@@ -50,7 +50,7 @@ SHORT_SUFFIX_RE = re.compile(r"^[0-9]{1,4}$")
 # check / check_all / check_all_retry / check_retry / check_none NAME ...
 # Leading whitespace is allowed (flavour-split bodies indent the call).
 CHECK_DEF_RE = re.compile(
-    r"^\s*(?:check|check_all|check_all_retry|check_retry|check_none)\s+(\S+)\b",
+    r"^\s*(?:check|check_all|check_all_retry|check_retry|check_none|check_bounded\s+\d+)\s+(\S+)\b",
     re.MULTILINE,
 )
 
@@ -236,7 +236,7 @@ def collect_harness(root: Path) -> dict[str, set[str] | dict[str, str]]:
 
     # Optional: map name → first expected string for PASS-prefix matching.
     exp_re = re.compile(
-        r"^\s*(?:check|check_all|check_all_retry|check_retry|check_none)\s+(\S+)\s+'([^']*)'",
+        r"^\s*(?:check|check_all|check_all_retry|check_retry|check_none|check_bounded\s+\d+)\s+(\S+)\s+'([^']*)'",
         re.MULTILINE,
     )
     for m in exp_re.finditer(text):
