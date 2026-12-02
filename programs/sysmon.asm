@@ -129,6 +129,7 @@ key:
     add eax, edx
     cmp eax, 3
     ja .ok                      ; (below 0 wraps: also above 3)
+    mov esi, eax
     mov ecx, eax
     shl ecx, 16
     or ecx, [edi+SI_PID]
@@ -136,7 +137,9 @@ key:
     mov ebx, GUI_SYSINFO
     mov edx, SI_PART_PRIO
     int 0x80
-    call sample_rows
+    test eax, eax
+    jnz .ok
+    mov [edi+SI_PRIO], esi      ; keep CPU baselines tied to the timer sample
 .ok:
     popad
     clc
@@ -837,6 +840,23 @@ selftest:
     inc byte [bad]              ; h: the CPU share of a snapshot
     mov dword [sel], -1
     call sample
+    call sel_row
+    jc fail
+    mov eax, [sel]
+    mov eax, [vis+eax*4]
+    mov dword [pct+eax*4], 101  ; any resample would clamp this to at most 100
+    mov eax, '+'
+    call key
+    call sel_row
+    jc fail
+    cmp dword [edi+SI_PRIO], 2
+    jne fail
+    mov eax, [sel]
+    mov eax, [vis+eax*4]
+    cmp dword [pct+eax*4], 101
+    jne fail
+    mov eax, '-'
+    call key
     call ticks
     mov [t1], eax
 .spin2:
