@@ -11,6 +11,8 @@ The kernel log (`GUI_SYSINFO`, `../kernel/syscalls.md`) has a line for the boot,
 
 Lines with `crashed` or `error` in them are drawn in red. The row under the text says which lines are shown, of how many, the filter, and whether the viewer is following.
 
+The viewer takes the rest of the `run` command as one literal filename. For a file with spaces, use `run logview lv trace.txt`.
+
 ## Keys
 
 | Key | |
