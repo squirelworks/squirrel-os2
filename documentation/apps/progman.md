@@ -20,7 +20,7 @@ Alt+Tab, Alt+Esc, Alt+Space (the system menu) and Alt+F4 work as everywhere (2.2
 
 ## Mouse
 
-A press on an icon chooses it. A second press on it within the Control Panel's double-click time (`cp_dbl`, 50 ticks or half a second unless changed; `control.md`) is a double-click and opens it. Dragging an icon at least 4 pixels moves it by as much, and saves.
+A press on an icon chooses it. Where icon cells overlap, the icon drawn last receives the press or context menu. A second press on it within the Control Panel's double-click time (`cp_dbl`, 50 ticks or half a second unless changed; `control.md`) is a double-click and opens it. Dragging an icon at least 4 pixels moves it by as much, and saves.
 
 The right button on an icon opens a context menu (2.6-context / W.5-openas) built on `wg_menu` / `wm_popup`: **Open**, **Open as...**, **Settings**, **Arrange**. Open sends `open` to the object; Open as cascades to Icon / Tree / Details / Settings (views open or switch a File Manager window via `fm_setview`; Settings is the object notebook); Settings opens a small notebook window (`wg_notebook`, General / View tabs) whose tab clicks and close box are handled in the Program Manager loop; Arrange lays out the focused group. Delete is left out of the menu until a confirm UI exists (Sarah follow-up after #186). A right-click selects the icon without arming the double-click timer (`pm_pick`), so it is not half of a double-click.
 

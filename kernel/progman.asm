@@ -878,24 +878,8 @@ pm_wm:
 ; a double-click: CF set (open it). Elsewhere: CF clear, nothing.
 pm_press:
     pushad
-    xor esi, esi
-.i:
-    cmp esi, [pm_gn+ebp*4]
-    jae .none
-    imul edi, ebp, PM_IMAX
-    add edi, esi
-    mov edx, eax
-    sub edx, [pm_gx+edi*4]
-    cmp edx, PM_CW
-    jae .n
-    mov edx, ebx
-    sub edx, [pm_gy+edi*4]
-    cmp edx, PM_CH
-    jb .hit
-.n:
-    inc esi
-    jmp .i
-.hit:
+    call pm_hit_icon
+    jc .none
     cmp esi, [pm_gsel+ebp*4]
     jne .new
     cmp edi, [pm_last]
@@ -918,6 +902,32 @@ pm_press:
 .none:
     popad
     clc
+    ret
+
+; ebp = group, eax/ebx = client point. Match the last painted icon cell.
+; Returns esi = icon index and edi = slot, or CF set on a miss.
+pm_hit_icon:
+    mov esi, [pm_gn+ebp*4]
+.i:
+    dec esi
+    js .miss
+    imul edi, ebp, PM_IMAX
+    add edi, esi
+    mov edx, eax
+    sub edx, [pm_gx+edi*4]
+    cmp edx, PM_CW
+    jae .n
+    mov edx, ebx
+    sub edx, [pm_gy+edi*4]
+    cmp edx, PM_CH
+    jb .hit
+.n:
+    jmp .i
+.hit:
+    clc
+    ret
+.miss:
+    stc
     ret
 
 ; ecx, edx = how far the pointer went since the press: a drag of at
@@ -1290,24 +1300,8 @@ pm_ctx_at:
 ; as half a double-click; Sarah #186).
 pm_pick:
     pushad
-    xor esi, esi
-.i:
-    cmp esi, [pm_gn+ebp*4]
-    jae .r
-    imul edi, ebp, PM_IMAX
-    add edi, esi
-    mov edx, eax
-    sub edx, [pm_gx+edi*4]
-    cmp edx, PM_CW
-    jae .n
-    mov edx, ebx
-    sub edx, [pm_gy+edi*4]
-    cmp edx, PM_CH
-    jb .hit
-.n:
-    inc esi
-    jmp .i
-.hit:
+    call pm_hit_icon
+    jc .r
     mov [pm_gsel+ebp*4], esi
     mov byte [pm_dirty], 1
 .r:
@@ -1729,6 +1723,20 @@ cmd_pmtest_run:
     mov eax, [pm_tx]
     cmp [pm_gx+edi*4], eax
     mov byte [pm_tstep], 13
+    jne .bad
+    mov byte [pm_tstep], 14
+    mov eax, [pm_gx]
+    mov ebx, [pm_gy]
+    mov [pm_gx+4], eax          ; stack icon 1 over icon 0
+    mov [pm_gy+4], ebx
+    mov ecx, 5000
+    call pm_press
+    cmp dword [pm_drag], 1
+    jne .bad
+    mov dword [pm_drag], -1
+    mov dword [pm_gsel], 0
+    call pm_pick
+    cmp dword [pm_gsel], 1
     jne .bad
     jmp .end
 .bad:
