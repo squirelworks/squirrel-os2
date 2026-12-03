@@ -410,6 +410,10 @@ fm_key:
     je .up
     cmp al, WK_DOWN
     je .down
+    cmp al, WK_HOME
+    je .first
+    cmp al, WK_END
+    je .last
     cmp al, 10
     je .enter
     cmp al, 8
@@ -472,6 +476,7 @@ fm_key:
     js .r
     cmp eax, [fm_tn]
     jae .r
+.selecttree:
     mov eax, [fm_tid+eax*4]
     mov [fm_cur], eax
     mov dword [fm_lsel], 0
@@ -482,10 +487,32 @@ fm_key:
     js .r
     cmp eax, [fm_ln]
     jae .r
+.selectlist:
     mov [fm_lsel], eax
     mov byte [fm_dirty], 1
 .r:
     ret
+.first:
+    xor ecx, ecx
+    jmp .edge
+.last:
+    mov ecx, -1
+.edge:
+    cmp dword [fm_view], FMV_ICON
+    je .listedge
+    cmp dword [fm_pane], 0
+    jne .listedge
+    mov eax, [fm_tn]
+    dec eax
+    js .r
+    and eax, ecx                ; first index or last index
+    jmp .selecttree
+.listedge:
+    mov eax, [fm_ln]
+    dec eax
+    js .r
+    and eax, ecx
+    jmp .selectlist
 .ileft:
     mov ecx, -1
     jmp .istep
@@ -1886,6 +1913,28 @@ cmd_foldview_run:
     call fm_key
     mov byte [fm_tstep], 'h'
     cmp dword [fm_lsel], 1
+    jne .bad
+    mov byte [fm_tstep], 'i'
+    mov al, WK_HOME
+    call fm_key
+    cmp dword [fm_lsel], 0
+    jne .bad
+    mov al, WK_END
+    call fm_key
+    cmp dword [fm_lsel], 1
+    jne .bad
+    mov byte [fm_tstep], 'j'
+    mov al, 't'
+    call fm_key
+    mov al, WK_END
+    call fm_key
+    mov eax, [fm_tn]
+    dec eax
+    cmp [fm_tsel], eax
+    jne .bad
+    mov al, WK_HOME
+    call fm_key
+    cmp dword [fm_cur], 0       ; root follows the first tree row
     jne .bad
     ; switch back to Details with the key path
     mov byte [fm_tstep], 'd'

@@ -44,6 +44,10 @@ them, or the disk is not mounted. Kernels before 2.7 read only the first 64 entr
 2 disk and put data after sector 5, so a version 2 disk is not for them. `tools/sqfs.py IMAGE
 format SIZE --v1` still makes a version 1 disk.
 
+The host tool accepts smaller version 2 tables, including images smaller than
+the version 1 minimum. The image must contain the declared directory, at
+least one data sector, and the reserved sector following the data area.
+
 - A directory's id is its index + 1 in one byte and `0xFF` marks long-name parts, so directories
   go in entries 0 to 253 (`FS_MAXDIRS`); files and long-name parts use all 256.
 - The directory cache is 8 KB at `FS_DIR`, just below the GOP console's shadow at the top of the

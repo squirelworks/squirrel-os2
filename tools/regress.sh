@@ -173,13 +173,14 @@ nl=$(printf '\n_'); nl=${nl%_}  # a newline, for expected text that spans two li
 check() {   # check NAME EXPECTED KEYS...
     name=$1; want=$2; shift 2
     tries=1
-    [ "$flavour" = lm64 ] && tries=8
+    [ "$flavour" = lm64 ] && tries=${check_lm_attempts:-8}
     n=1
     while [ "$n" -le "$tries" ]; do
-        screen=$(python3 "$root/tools/qemu_screen.py" ${disk:+--disk "$disk"} ${target:+--target "$target"} ${nic:+--nic} ${boot:-"$default_boot"} "$@")
-        case $screen in
-            *"$want"*) echo "ok   $name"; return ;;
-        esac
+        if screen=$(python3 "$root/tools/qemu_screen.py" ${disk:+--disk "$disk"} ${target:+--target "$target"} ${nic:+--nic} ${boot:-"$default_boot"} "$@"); then
+            case $screen in
+                *"$want"*) echo "ok   $name"; return ;;
+            esac
+        fi
         n=$((n + 1))
     done
     echo "FAIL $name (expected: $want)"; fail=1
@@ -206,6 +207,15 @@ check_all() {   # check_all NAME 'WANT1|WANT2|...' KEYS...: every WANT must be o
 }
 check_all_retry() { check_all "$@"; }
 check_retry() { check "$@"; }
+check_bounded() {   # check_bounded LM64_ATTEMPTS NAME EXPECTED KEYS...
+    check_lm_attempts=$1
+    shift
+    bounded_start=$(date +%s)
+    check "$@"
+    printf 'time %s: %ss (%s/%s attempts)\n' "$name" "$(( $(date +%s) - bounded_start ))" \
+        "$(( n > tries ? tries : n ))" "$tries"
+    unset check_lm_attempts
+}
 check_none() {   # check_none NAME UNWANTED SEEN KEYS...: UNWANTED must not be on the screen, SEEN must
     name=$1; unwanted=$2; seen=$3; shift 3
     screen=$(python3 "$root/tools/qemu_screen.py" ${disk:+--disk "$disk"} ${target:+--target "$target"} ${nic:+--nic} ${boot:-"$default_boot"} "$@")
@@ -1252,9 +1262,10 @@ check notepad-ask   'gfx: Save changes? y/n' 'run notepad' '<ret>' '<pause>' 'x'
 check_retry notepad-quit 'systest: PASS'    'run notepad' '<ret>' '<pause>' 'x' '<esc>' '<pause>' 'n' '<pause>' '<pause>' systest '<ret>'
 check_retry notepad-hl 'notepad: PASS'      'run notepad -test' '<ret>' '<wait-text:notepad: PASS>'
 # C.2: grapher (explicit, polar, parametric, implicit, inequalities, sliders; roots, extrema, intersections, trace)
-# 1.25s lm64 pauses: self-test needs ~30s wall-clock under CI (ccf061b still
-# red after 14 pauses × 5 retries). Extra pauses + 8× retry.
-check_retry grapher 'grapher: PASS'         'run grapher test' '<ret>' '<wait-text:grapher: PASS>'
+# lm64: long self-test under CI load; bound retries (hang was lm64_call32
+# nest-cur race — frame now rides rbx). Two attempts keep the all-timeout
+# path short once the guest finishes inside the wait-text window.
+check_bounded 2 grapher 'grapher: PASS'     'run grapher test' '<ret>' '<wait-text:grapher: PASS>'
 # lm64: root-find + OCR after the long grapher self-test lags under CI
 # (eab8f70 shard 2 missed both root lines). Extra settle + retry OCR.
 check_all_retry grapher-roots 'gfx: 1: sin(x)|gfx: roots: -9.4248|gfx: -3.1416' 'run grapher sin(x)' '<ret>' '<pause>' '<pause>' 'z' '<pause>' '<pause>' '<pause>' '<gfx>'
@@ -1394,9 +1405,9 @@ python3 "$root/tools/sqfs.py" "$sq" get 'disk image.img' "$out/floppy27b.img"
 fatok fat-loop-fsck "$out/floppy27b.img"
 disk=$saved_disk; target=$saved_target
 # C.4: spreadsheet with charts
-# lm64: fill-down to G99 + chart ink under CI load exceeds the default 45s
-# wait (8× timeouts on #233 shard 2); poll up to 120s.
-check_retry sheet   'sheet: PASS'           'run sheet test' '<ret>' '<wait-text:sheet: PASS:120>'
+# lm64: fill-down to G99 + chart ink; poll up to 120s. Bound retries (see
+# grapher — same lm64_call32 nest-frame race).
+check_bounded 2 sheet 'sheet: PASS'         'run sheet test' '<ret>' '<wait-text:sheet: PASS:120>'
 check_all sheet-calc 'gfx: A3: =A1*A2+1|gfx: = 7' 'run sheet' '<ret>' '<pause>' '2' '<ret>' '3' '<ret>' '=A1*A2+1' '<ret>' '<up>' '<pause>' '<gfx>'
 # lm64: chart redraw after ctrl-g trails under CI load (eab8f70 shard 2
 # missed Line/one/two). Extra settle + retry OCR like notebook-code.
@@ -1418,7 +1429,7 @@ check_all_retry cas-calculus 'gfx: x^2*cos(x) + 2*x*sin(x)|gfx: sin(3*x)/3 + C|g
 check_all cas-err   'gfx: Error: syntax|gfx: Error: no answer yet for ans' 'run cas' '<ret>' '<pause>' 'ans' '<ret>' 'x +* 2' '<ret>' '<pause>' '<gfx>'
 check cas-quit      'systest: PASS'         'run cas' '<ret>' '<pause>' '<esc>' '<pause>' systest '<ret>'
 # A.5: system monitor, log viewer, disk utility (and the kernel's GUI_SYSINFO)
-check_retry sysmon  'sysmon: PASS'          'run sysmon test' '<ret>' '<wait-text:sysmon: PASS>'
+check_bounded 2 sysmon 'sysmon: PASS'       'run sysmon test' '<ret>' '<wait-text:sysmon: PASS>'
 check_all sysmon-view 'gfx: System Monitor|gfx: PID STATE|gfx: Memory|sysmon' 'run sysmon' '<ret>' '<pause>' '<pause>' '<gfx>'
 check sysmon-prio   'kernel prio 2'         'run sysmon' '<ret>' '<pause>' '<up>' '+' '<pause>' '<esc>' '<pause>' ps '<ret>'
 check sysmon-quit   'systest: PASS'         'run sysmon' '<ret>' '<pause>' '<esc>' '<pause>' systest '<ret>'
