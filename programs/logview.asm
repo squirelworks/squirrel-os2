@@ -58,15 +58,7 @@ main:
     cmp byte [esi], 0
     je .klog
     mov edi, fname
-    mov ecx, 60
-.cp:
-    lodsb
-    cmp al, ' '
-    jbe .cpd
-    stosb
-    loop .cp
-.cpd:
-    mov byte [edi], 0
+    call scopy                   ; the loader bounds the argument to 63 bytes
     mov byte [source], 1
     jmp .open
 .klog:
