@@ -49,9 +49,11 @@ def monitor(sock, cmd):
     try:
         while sock.recv(4096):
             pass
+        raise ConnectionError('QEMU monitor closed')
     except BlockingIOError:
         pass
-    sock.setblocking(True)
+    finally:
+        sock.setblocking(True)
 
 
 def read_text_screen(sock, dump_path, text_addr='0xb8000'):
@@ -293,6 +295,8 @@ def main():
                 wait_dump = os.path.join(tmp, 'wait.bin')
                 deadline = time.monotonic() + timeout_s
                 while time.monotonic() < deadline:
+                    if qemu.poll() is not None:
+                        sys.exit(f'QEMU exited while waiting for {needle!r} ({qemu.returncode})')
                     screen = read_text_screen(sock, wait_dump, text_addr)
                     if needle in screen:
                         matched_text[needle] = None

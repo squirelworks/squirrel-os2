@@ -1067,6 +1067,12 @@ dk_trykey:
     mov ah, WK_DOWN
     cmp al, 0x50
     je .got
+    mov ah, WK_HOME
+    cmp al, 0x47
+    je .got
+    mov ah, WK_END
+    cmp al, 0x4F
+    je .got
     mov ah, WK_DEL
     cmp al, 0x53
     je .got
