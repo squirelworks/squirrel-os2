@@ -34,7 +34,7 @@ Each group window's record has `WIN_PAINT = pm_paint` (2.3-groups adds the field
 
 ## Checks
 
-`pmtest` builds the groups without the loop: Main has the five programs plus System Setup and Shredder; Tools, Templates and Startup are groups; a press on calc chooses it, a drag of (40, 16) moves it and saves, the file read back puts it there again; two presses 20 ticks apart are a double-click and two far apart are not; arrange puts it back. It prints `pm: PASS` or `pm: FAIL at N` (the check that failed). It needs a data disk for the places file.
+`pmtest` builds the groups without the loop: Main has the five programs plus System Setup and Shredder; Tools, Templates and Startup are groups; a press on calc chooses it, a drag of (40, 16) moves it and saves, the file read back puts it there again; two presses 20 ticks apart are a double-click and two far apart are not; arrange puts it back; stacking one icon cell over another selects the last-painted icon via both `pm_press` and `pm_pick`, and after the upper icon is moved away the lower one is selected again. It prints `pm: PASS` or `pm: FAIL at N` (the check that failed). It needs a data disk for the places file.
 
 On a disk of their own (`pm.img`): `pmtest`, `pm-groups` (the group titles and captions read off the screen), `pm-launch` (calc opened with Enter computes 2 + 2), `pm-move` (m and arrows: `calc 88 12` in the file), `pm-move-reboot` (the next run starts from that place: one more step right gives `calc 96 12`), `pm-arrange` (`calc 72 4` again) and `pm-text`.
 
