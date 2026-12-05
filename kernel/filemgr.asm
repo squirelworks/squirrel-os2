@@ -757,7 +757,7 @@ fm_pkey:
     cmp al, 8
     je .bs
     cmp al, ' '
-    jbe .r
+    jb .r
     cmp al, 0x7E
     ja .r
     mov ecx, [fm_inn]
@@ -780,7 +780,11 @@ fm_pkey:
 .yn:
     cmp al, 'y'
     jne .cancel
+    jmp .apply
 .go:
+    cmp dword [fm_inn], 0       ; empty Enter cancels (same as Esc)
+    je .cancel
+.apply:
     call fm_do
     mov byte [fm_op], 0
     jmp fm_scan

@@ -37,6 +37,8 @@ The chosen row of the pane with the focus is blue; the other pane's chosen row i
 | Esc | cancel a question; otherwise quit |
 
 A target is a name in the shown directory, or a path starting with `/`. When it is a directory, the entry keeps its name there (`m` and `/` move a file to the root).
+Type spaces directly in a File Manager prompt for a name such as `My Notes`.
+Enter on an empty name cancels the prompt (same as Esc).
 
 ## Mouse
 
