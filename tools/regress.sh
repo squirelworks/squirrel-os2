@@ -9,8 +9,6 @@
 #        (2.9-lm-kernel everyday long-mode flavour). Both flavours run in CI.
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
-out=${TMPDIR:-/tmp}/squirrel-os2-build
-mkdir -p "$out"
 groups=${REGRESS_GROUPS:-}
 flavour=${REGRESS_FLAVOUR:-i386}
 case "$flavour" in
@@ -29,6 +27,17 @@ if [ -n "$groups" ]; then
     echo "groups: $groups"
 fi
 echo "flavour: $flavour"
+out=$(mktemp -d "${TMPDIR:-/tmp}/squirrel-os2-build.XXXXXXXX")
+cleanup() {
+    status=$?
+    if [ "$status" -eq 0 ]; then
+        rm -rf -- "$out" || printf 'warning: could not remove %s\n' "$out" >&2
+    else
+        printf 'retained regression files: %s\n' "$out" >&2
+    fi
+    exit "$status"
+}
+trap cleanup 0
 # After a check that clears QEMU_BIN (UEFI / nolm), restore the flavour default.
 flavour_qemu_restore() {
     case "$flavour" in
