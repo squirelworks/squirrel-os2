@@ -20,7 +20,7 @@ Alt+Tab, Alt+Esc, Alt+Space (the system menu) and Alt+F4 work as everywhere (2.2
 
 ## Mouse
 
-A press on an icon chooses it. A second press on it within the Control Panel's double-click time (`cp_dbl`, 50 ticks or half a second unless changed; `control.md`) is a double-click and opens it. Dragging an icon at least 4 pixels moves it by as much, and saves.
+A press on an icon chooses it. Where icon cells overlap, the icon drawn last receives the press or context menu. A second press on it within the Control Panel's double-click time (`cp_dbl`, 50 ticks or half a second unless changed; `control.md`) is a double-click and opens it. Dragging an icon at least 4 pixels moves it by as much, and saves.
 
 The right button on an icon opens a context menu (2.6-context / W.5-openas) built on `wg_menu` / `wm_popup`: **Open**, **Open as...**, **Settings**, **Arrange**. Open sends `open` to the object; Open as cascades to Icon / Tree / Details / Settings (views open or switch a File Manager window via `fm_setview`; Settings is the object notebook); Settings opens a small notebook window (`wg_notebook`, General / View tabs) whose tab clicks and close box are handled in the Program Manager loop; Arrange lays out the focused group. Delete is left out of the menu until a confirm UI exists (Sarah follow-up after #186). A right-click selects the icon without arming the double-click timer (`pm_pick`), so it is not half of a double-click.
 
@@ -34,7 +34,7 @@ Each group window's record has `WIN_PAINT = pm_paint` (2.3-groups adds the field
 
 ## Checks
 
-`pmtest` builds the groups without the loop: Main has the five programs plus System Setup and Shredder; Tools, Templates and Startup are groups; a press on calc chooses it, a drag of (40, 16) moves it and saves, the file read back puts it there again; two presses 20 ticks apart are a double-click and two far apart are not; arrange puts it back. It prints `pm: PASS` or `pm: FAIL at N` (the check that failed). It needs a data disk for the places file.
+`pmtest` builds the groups without the loop: Main has the five programs plus System Setup and Shredder; Tools, Templates and Startup are groups; a press on calc chooses it, a drag of (40, 16) moves it and saves, the file read back puts it there again; two presses 20 ticks apart are a double-click and two far apart are not; arrange puts it back; stacking one icon cell over another selects the last-painted icon via both `pm_press` and `pm_pick`, and after the upper icon is moved away the lower one is selected again. It prints `pm: PASS` or `pm: FAIL at N` (the check that failed). It needs a data disk for the places file.
 
 On a disk of their own (`pm.img`): `pmtest`, `pm-groups` (the group titles and captions read off the screen), `pm-launch` (calc opened with Enter computes 2 + 2), `pm-move` (m and arrows: `calc 88 12` in the file), `pm-move-reboot` (the next run starts from that place: one more step right gives `calc 96 12`), `pm-arrange` (`calc 72 4` again) and `pm-text`.
 
