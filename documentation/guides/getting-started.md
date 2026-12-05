@@ -82,6 +82,8 @@ frames for this result.
 `tools/regress.sh` builds the image and types scripted commands into headless QEMU,
 checking the VGA text screen. Needs Python 3 as well. `tools/qemu_screen.py IMAGE KEYS...`
 does a single session and prints the screen, which is handy when adding a check.
+On Windows, set `QEMU_BIN` to the path to a native QEMU executable. The
+Python screen harness uses a temporary loopback monitor connection there.
 Uppercase letters and `+ * % ! ? : _` are sent with Shift. In graphics mode the key
 `<gfx>` reads the text drawn with the kernel's font off a screen dump (any pixel
 offset, any colours) and prints each run of it as a `gfx: ...` line after the text

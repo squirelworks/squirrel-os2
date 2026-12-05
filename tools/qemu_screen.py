@@ -25,6 +25,7 @@ long mode and SMP, 2.8, and for 64-bit UEFI firmware), QEMU_TEXT the address the
 (default 0xb8000; a UEFI boot keeps it in RAM at 0x1f8000, OS2-HW H.2). The 80x25 VGA text buffer is printed at the end.
 """
 import os, shutil, socket, subprocess, sys, tempfile, time
+from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -253,24 +254,35 @@ def main():
     extra = os.environ.get('QEMU_EXTRA', '').split()   # e.g. "-cpu 486,-pse"
     tmp = tempfile.mkdtemp()
     path = os.path.join(tmp, 'mon')
-    dump = os.path.join(tmp, 'vga.bin')
+    dump = (Path(tmp) / 'vga.bin').as_posix()
     gfx = []                            # text read from graphics mode
     matched_text = {}                   # text observed before the final screen read
     command = [os.environ.get('QEMU_BIN', 'qemu-system-i386'), '-display', 'none',
                              '-drive', (f'format=raw,file={image},index=2,media=cdrom' if cdrom
                                         else f'format=raw,file={image},if=floppy' if boot
                                         else f'format=raw,file={image},index=0,media=disk'),
-                             *boot, *drives, *extra,
-                             '-monitor', f'unix:{path},server,nowait']
-    qemu = sock = None
+                             *boot, *drives, *extra]
+    qemu = sock = listener = None
     try:
-        qemu = subprocess.Popen(command)
-        for _ in range(50):
-            if os.path.exists(path):
-                break
-            time.sleep(0.1)
-        sock = socket.socket(socket.AF_UNIX)
-        sock.connect(path)
+        if os.name == 'nt':
+            # Bind before launching QEMU so another process cannot claim the port.
+            listener = socket.socket()
+            listener.bind(('127.0.0.1', 0))
+            listener.listen(1)
+            listener.settimeout(5)
+            port = listener.getsockname()[1]
+            qemu = subprocess.Popen([*command, '-monitor', f'tcp:127.0.0.1:{port}'])
+            sock, _ = listener.accept()
+            listener.close()
+            listener = None
+        else:
+            qemu = subprocess.Popen([*command, '-monitor', f'unix:{path},server,nowait'])
+            for _ in range(50):
+                if os.path.exists(path):
+                    break
+                time.sleep(0.1)
+            sock = socket.socket(socket.AF_UNIX)
+            sock.connect(path)
         # LM stay (qemu-system-x86_64 + os-lm64.img) pays for every timer IRQ
         # through a 64→32 thunk; under a busy host the guest falls behind the
         # wall-clock pauses that i386 CI already tolerates. 2s pauses burned
@@ -292,7 +304,7 @@ def main():
                     timeout_s = float(secs_s)
                 else:
                     needle, timeout_s = body, (45.0 if lm64 else 20.0)
-                wait_dump = os.path.join(tmp, 'wait.bin')
+                wait_dump = (Path(tmp) / 'wait.bin').as_posix()
                 deadline = time.monotonic() + timeout_s
                 while time.monotonic() < deadline:
                     if qemu.poll() is not None:
@@ -304,7 +316,7 @@ def main():
                     time.sleep(0.5)
                 continue
             if chunk == '<gop>':        # OS2-HW H.2: read the GOP console's pixels
-                shot = os.path.join(tmp, f'gop{len(gfx)}.ppm')
+                shot = (Path(tmp) / f'gop{len(gfx)}.ppm').as_posix()
                 monitor(sock, f'screendump "{shot}"')
                 for _ in range(50):
                     if os.path.exists(shot) and os.path.getsize(shot) > 0:
@@ -314,7 +326,7 @@ def main():
                 gfx += ['\x00gop: ' + line for line in gop_text(shot) if line]
                 continue
             if chunk == '<gfx>':        # read the text off the graphics screen
-                shot = os.path.join(tmp, f'gfx{len(gfx)}.ppm')
+                shot = (Path(tmp) / f'gfx{len(gfx)}.ppm').as_posix()
                 monitor(sock, f'screendump "{shot}"')
                 for _ in range(50):
                     if os.path.exists(shot) and os.path.getsize(shot) > 0:
@@ -352,6 +364,8 @@ def main():
         for line in gfx:
             print(line[1:] if line.startswith('\x00') else 'gfx: ' + line)
     finally:
+        if listener is not None:
+            listener.close()
         if sock is not None:
             sock.close()
         if qemu is not None:
