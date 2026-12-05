@@ -129,6 +129,7 @@ key:
     add eax, edx
     cmp eax, 3
     ja .ok                      ; (below 0 wraps: also above 3)
+    mov esi, eax
     mov ecx, eax
     shl ecx, 16
     or ecx, [edi+SI_PID]
@@ -136,7 +137,9 @@ key:
     mov ebx, GUI_SYSINFO
     mov edx, SI_PART_PRIO
     int 0x80
-    call sample_rows
+    test eax, eax
+    jnz .ok
+    mov [edi+SI_PRIO], esi      ; keep CPU baselines tied to the timer sample
 .ok:
     popad
     clc
@@ -205,6 +208,12 @@ sample:
 ; snapshot, and the visible rows
 sample_rows:
     pushad
+    mov edx, [mypid]
+    call sel_row
+    jc .save_pick
+    mov edx, [edi+SI_PID]
+.save_pick:
+    push edx
     mov eax, SYS_GUI
     mov ebx, GUI_SYSINFO
     mov edx, SI_PART_PROCS
@@ -246,23 +255,18 @@ sample_rows:
     cmp ebx, SI_SLOTS_MAX
     jb .s
     mov [nvis], ebp
-    mov eax, [sel]              ; the pick stays on the table
-    cmp eax, ebp
-    jl .r
-    lea eax, [ebp-1]
-    mov [sel], eax
-.r:
-    cmp dword [sel], 0
-    jge .r2
-    cmp ebp, 0
-    je .r2
-    call sel_self
-.r2:
+    pop edx
+    call select_pid
+    jnc .picked
+    mov dword [sel], -1
+    mov edx, [mypid]            ; the selected process exited
+    call select_pid
+.picked:
     popad
     ret
 
-; the first pick: this program's own row
-sel_self:
+; edx = PID -> select its visible row or set CF if it is absent
+select_pid:
     xor ecx, ecx
 .f:
     cmp ecx, [nvis]
@@ -270,13 +274,16 @@ sel_self:
     mov eax, [vis+ecx*4]
     imul eax, SI_ROW
     mov eax, [rows+eax+SI_PID]
-    cmp eax, [mypid]
+    cmp eax, edx
     je .got
     inc ecx
     jmp .f
 .got:
     mov [sel], ecx
+    clc
+    ret
 .r:
+    stc
     ret
 
 ; ---------- drawing ----------
@@ -837,6 +844,23 @@ selftest:
     inc byte [bad]              ; h: the CPU share of a snapshot
     mov dword [sel], -1
     call sample
+    call sel_row
+    jc fail
+    mov eax, [sel]
+    mov eax, [vis+eax*4]
+    mov dword [pct+eax*4], 101  ; any resample would clamp this to at most 100
+    mov eax, '+'
+    call key
+    call sel_row
+    jc fail
+    cmp dword [edi+SI_PRIO], 2
+    jne fail
+    mov eax, [sel]
+    mov eax, [vis+eax*4]
+    cmp dword [pct+eax*4], 101
+    jne fail
+    mov eax, '-'
+    call key
     call ticks
     mov [t1], eax
 .spin2:
@@ -856,6 +880,25 @@ selftest:
     mov eax, [vis+eax*4]
     cmp dword [pct+eax*4], 50
     jb fail
+    inc byte [bad]              ; i: a refresh preserves the selected PID
+    xor edx, edx                ; the kernel shell is PID 0
+    call select_pid
+    jc fail
+    cmp dword [nvis], 2
+    jb fail
+    mov ecx, [sel]              ; simulate the shell moving between snapshots
+    xor ebx, ebx
+    test ecx, ecx
+    setz bl                     ; pick another populated row
+    mov eax, [vis+ecx*4]
+    xchg eax, [vis+ebx*4]
+    mov [vis+ecx*4], eax
+    mov [sel], ebx
+    call sample_rows
+    call sel_row
+    jc fail
+    cmp dword [edi+SI_PID], 0
+    jne fail
     mov esi, pass
     call gui_puts
     xor eax, eax

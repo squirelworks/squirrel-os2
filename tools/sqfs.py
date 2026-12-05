@@ -70,7 +70,7 @@ class Disk:
         self.path = path
         with open(path, 'rb') as f:
             self.data = bytearray(f.read())
-        if len(self.data) < (DIR_LBA + DIR_SECTS1 + 2) * SECTOR:
+        if len(self.data) < SECTOR:
             sys.exit('sqfs: image too small')
         magic, ver, self.total, dlba, dsects, data = struct.unpack_from('<IIIIII', self.data, 0)
         if magic != MAGIC:
@@ -80,6 +80,10 @@ class Disk:
         elif dlba != DIR_LBA or not 0 < dsects <= DIR_SECTS or data != DIR_LBA + dsects:
             sys.exit('sqfs: unknown directory layout')
         self.data_lba = DIR_LBA + dsects
+        # SB_TOTAL excludes the reserved last sector. A v2 table can be
+        # smaller than v1's, so check capacity after resolving the geometry.
+        if self.total <= self.data_lba or (self.total + 1) * SECTOR > len(self.data):
+            sys.exit('sqfs: image size does not match its superblock')
         self.maxfiles = dsects * SECTOR // DIRENT
         base = DIR_LBA * SECTOR
         self.entries = [Entry(self.data[base + i * DIRENT:base + (i + 1) * DIRENT])
@@ -134,6 +138,8 @@ class Disk:
             alias = name[:NAMELEN - 2 - len(str(k))] + '~' + str(k)
             if alias not in taken:
                 break
+        else:
+            sys.exit('sqfs: no free short alias for %r' % name)
         e.name, e.lfn = alias, need
         s = name_sum(e.pack()[:NAMELEN])
         i = self.entries.index(e)
