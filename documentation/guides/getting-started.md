@@ -10,6 +10,7 @@ The quick way (0.9.3):
 ```bash
 tools/build.sh          # build/os.img, build/floppy.img, build/cd.iso, and build/data.img with the sample programs
 tools/run.sh            # QEMU: boot os.img with data.img as the data disk
+tools/run.sh --lm64     # QEMU x86-64: boot the everyday long-mode image
 tools/run.sh --floppy   # the same, booting from the floppy image
 ```
 
@@ -57,11 +58,32 @@ python3 tools/sqfs.py data.img format 1024
 python3 tools/sqfs.py data.img put hello      # then in the OS: run hello world
 ```
 
+## Native sqgui smoke demo
+
+SquirrelSoft owns the optional native `sqguidemo` and its Zig build under
+`libs/sqgui/os2/`. It uses the existing i386 ELF32 loader and `int 0x80`
+window syscalls. Use a SquirrelSoft checkout with the native demo from issue
+[`squirrelsoft#30`](https://github.com/squirelworks/squirrelsoft/issues/30).
+
+```sh
+tools/build.sh
+(cd ../squirrelsoft && sh libs/sqgui/os2/build.sh)
+sh tools/smoke-sqgui-demo.sh ../squirrelsoft/libs/sqgui/build/sqguidemo
+```
+
+The smoke script needs Python 3 and QEMU on a host that supports the harness's
+Unix monitor socket. It creates a temporary SQFS disk, opens the window, sends
+Space and Alt+F4, and requires `sqgui: PASS` on return to text mode. The app
+must process a paint event and the Space toggle and successfully submit its
+frames for this result.
+
 ## Regression run
 
 `tools/regress.sh` builds the image and types scripted commands into headless QEMU,
 checking the VGA text screen. Needs Python 3 as well. `tools/qemu_screen.py IMAGE KEYS...`
 does a single session and prints the screen, which is handy when adding a check.
+On Windows, set `QEMU_BIN` to the path to a native QEMU executable. The
+Python screen harness uses a temporary loopback monitor connection there.
 Uppercase letters and `+ * % ! ? : _` are sent with Shift. In graphics mode the key
 `<gfx>` reads the text drawn with the kernel's font off a screen dump (any pixel
 offset, any colours) and prints each run of it as a `gfx: ...` line after the text
@@ -82,6 +104,8 @@ some of the check groups, the `if in_group NAME` blocks in `tools/regress.sh`, a
 `REGRESS_GROUPS='progs wps' tools/regress.sh`. A group keeps its disk images and servers
 to itself, so a new check goes into the group whose disk it uses. A new group also needs
 a place in one shard of the CI matrix; `regress` fails if a group is left out.
+Each invocation uses its own directory under `TMPDIR` (default `/tmp`). The
+script removes it after a successful run and prints its location after a failure.
 
 ## Stress run
 

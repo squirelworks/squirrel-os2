@@ -9,8 +9,6 @@
 #        (2.9-lm-kernel everyday long-mode flavour). Both flavours run in CI.
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
-out=${TMPDIR:-/tmp}/squirrel-os2-build
-mkdir -p "$out"
 groups=${REGRESS_GROUPS:-}
 flavour=${REGRESS_FLAVOUR:-i386}
 case "$flavour" in
@@ -29,6 +27,17 @@ if [ -n "$groups" ]; then
     echo "groups: $groups"
 fi
 echo "flavour: $flavour"
+out=$(mktemp -d "${TMPDIR:-/tmp}/squirrel-os2-build.XXXXXXXX")
+cleanup() {
+    status=$?
+    if [ "$status" -eq 0 ]; then
+        rm -rf -- "$out" || printf 'warning: could not remove %s\n' "$out" >&2
+    else
+        printf 'retained regression files: %s\n' "$out" >&2
+    fi
+    exit "$status"
+}
+trap cleanup 0
 # After a check that clears QEMU_BIN (UEFI / nolm), restore the flavour default.
 flavour_qemu_restore() {
     case "$flavour" in
@@ -173,13 +182,14 @@ nl=$(printf '\n_'); nl=${nl%_}  # a newline, for expected text that spans two li
 check() {   # check NAME EXPECTED KEYS...
     name=$1; want=$2; shift 2
     tries=1
-    [ "$flavour" = lm64 ] && tries=8
+    [ "$flavour" = lm64 ] && tries=${check_lm_attempts:-8}
     n=1
     while [ "$n" -le "$tries" ]; do
-        screen=$(python3 "$root/tools/qemu_screen.py" ${disk:+--disk "$disk"} ${target:+--target "$target"} ${nic:+--nic} ${boot:-"$default_boot"} "$@")
-        case $screen in
-            *"$want"*) echo "ok   $name"; return ;;
-        esac
+        if screen=$(python3 "$root/tools/qemu_screen.py" ${disk:+--disk "$disk"} ${target:+--target "$target"} ${nic:+--nic} ${boot:-"$default_boot"} "$@"); then
+            case $screen in
+                *"$want"*) echo "ok   $name"; return ;;
+            esac
+        fi
         n=$((n + 1))
     done
     echo "FAIL $name (expected: $want)"; fail=1
@@ -206,6 +216,15 @@ check_all() {   # check_all NAME 'WANT1|WANT2|...' KEYS...: every WANT must be o
 }
 check_all_retry() { check_all "$@"; }
 check_retry() { check "$@"; }
+check_bounded() {   # check_bounded LM64_ATTEMPTS NAME EXPECTED KEYS...
+    check_lm_attempts=$1
+    shift
+    bounded_start=$(date +%s)
+    check "$@"
+    printf 'time %s: %ss (%s/%s attempts)\n' "$name" "$(( $(date +%s) - bounded_start ))" \
+        "$(( n > tries ? tries : n ))" "$tries"
+    unset check_lm_attempts
+}
 check_none() {   # check_none NAME UNWANTED SEEN KEYS...: UNWANTED must not be on the screen, SEEN must
     name=$1; unwanted=$2; seen=$3; shift 3
     screen=$(python3 "$root/tools/qemu_screen.py" ${disk:+--disk "$disk"} ${target:+--target "$target"} ${nic:+--nic} ${boot:-"$default_boot"} "$@")
@@ -795,7 +814,10 @@ check cp-rate-boot  'scheme 2 Plum, dblclick 70, swap 0, speed 2, rate 4, delay 
 check_all cp-time   'gfx: The clock is set.|gfx: 12:34:5' control '<ret>' '<pause>' '<down>' '<down>' '<down>' '<down>' '<down>' '<down>' '<down>' '<ret>' '12:34:56' '<ret>' '<pause>' '<gfx>'
 check cp-date-bad   'gfx: That is not a date or time.' control '<ret>' '<pause>' '<down>' '<down>' '<down>' '<down>' '<down>' '<down>' '<ret>' '2029-13-01' '<ret>' '<pause>' '<gfx>'
 check cp-cmd-date   'date 2030-07-04 time 08:00:0' 'control date 2030-07-04' '<ret>' 'control time 08:00:00' '<ret>'
-check cp-bad        'control: show | scheme 0-3' 'control speed 9' '<ret>'
+check cp-classic    'scheme 4 Classic'      'control scheme 4' '<ret>' 'control show' '<ret>'
+check cp-luna       'scheme 5 Luna'         'control scheme 5' '<ret>' 'control show' '<ret>'
+check cp-theme-boot 'scheme 5 Luna'         'control show' '<ret>'
+check cp-bad        'control: show | scheme 0-5' 'control scheme 6' '<ret>'
 check cptest        'cp: PASS'              cptest '<ret>' '<pause>'
 check cp-text       'systest: PASS'         cptest '<ret>' '<pause>' systest '<ret>'
 disk=$pm_disk
@@ -1251,9 +1273,10 @@ check notepad-ask   'gfx: Save changes? y/n' 'run notepad' '<ret>' '<pause>' 'x'
 check_retry notepad-quit 'systest: PASS'    'run notepad' '<ret>' '<pause>' 'x' '<esc>' '<pause>' 'n' '<pause>' '<pause>' systest '<ret>'
 check_retry notepad-hl 'notepad: PASS'      'run notepad -test' '<ret>' '<wait-text:notepad: PASS>'
 # C.2: grapher (explicit, polar, parametric, implicit, inequalities, sliders; roots, extrema, intersections, trace)
-# 1.25s lm64 pauses: self-test needs ~30s wall-clock under CI (ccf061b still
-# red after 14 pauses × 5 retries). Extra pauses + 8× retry.
-check_retry grapher 'grapher: PASS'         'run grapher test' '<ret>' '<wait-text:grapher: PASS>'
+# lm64: long self-test under CI load; bound retries (hang was lm64_call32
+# nest-cur race — frame now rides rbx). Two attempts keep the all-timeout
+# path short once the guest finishes inside the wait-text window.
+check_bounded 2 grapher 'grapher: PASS'     'run grapher test' '<ret>' '<wait-text:grapher: PASS>'
 # lm64: root-find + OCR after the long grapher self-test lags under CI
 # (eab8f70 shard 2 missed both root lines). Extra settle + retry OCR.
 check_all_retry grapher-roots 'gfx: 1: sin(x)|gfx: roots: -9.4248|gfx: -3.1416' 'run grapher sin(x)' '<ret>' '<pause>' '<pause>' 'z' '<pause>' '<pause>' '<pause>' '<gfx>'
@@ -1393,9 +1416,9 @@ python3 "$root/tools/sqfs.py" "$sq" get 'disk image.img' "$out/floppy27b.img"
 fatok fat-loop-fsck "$out/floppy27b.img"
 disk=$saved_disk; target=$saved_target
 # C.4: spreadsheet with charts
-# lm64: fill-down to G99 + chart ink under CI load exceeds the default 45s
-# wait (8× timeouts on #233 shard 2); poll up to 120s.
-check_retry sheet   'sheet: PASS'           'run sheet test' '<ret>' '<wait-text:sheet: PASS:120>'
+# lm64: fill-down to G99 + chart ink; poll up to 120s. Bound retries (see
+# grapher — same lm64_call32 nest-frame race).
+check_bounded 2 sheet 'sheet: PASS'         'run sheet test' '<ret>' '<wait-text:sheet: PASS:120>'
 check_all sheet-calc 'gfx: A3: =A1*A2+1|gfx: = 7' 'run sheet' '<ret>' '<pause>' '2' '<ret>' '3' '<ret>' '=A1*A2+1' '<ret>' '<up>' '<pause>' '<gfx>'
 # lm64: chart redraw after ctrl-g trails under CI load (eab8f70 shard 2
 # missed Line/one/two). Extra settle + retry OCR like notebook-code.
@@ -1417,7 +1440,7 @@ check_all_retry cas-calculus 'gfx: x^2*cos(x) + 2*x*sin(x)|gfx: sin(3*x)/3 + C|g
 check_all cas-err   'gfx: Error: syntax|gfx: Error: no answer yet for ans' 'run cas' '<ret>' '<pause>' 'ans' '<ret>' 'x +* 2' '<ret>' '<pause>' '<gfx>'
 check cas-quit      'systest: PASS'         'run cas' '<ret>' '<pause>' '<esc>' '<pause>' systest '<ret>'
 # A.5: system monitor, log viewer, disk utility (and the kernel's GUI_SYSINFO)
-check_retry sysmon  'sysmon: PASS'          'run sysmon test' '<ret>' '<wait-text:sysmon: PASS>'
+check_bounded 2 sysmon 'sysmon: PASS'       'run sysmon test' '<ret>' '<wait-text:sysmon: PASS>'
 check_all sysmon-view 'gfx: System Monitor|gfx: PID STATE|gfx: Memory|sysmon' 'run sysmon' '<ret>' '<pause>' '<pause>' '<gfx>'
 check sysmon-prio   'kernel prio 2'         'run sysmon' '<ret>' '<pause>' '<up>' '+' '<pause>' '<esc>' '<pause>' ps '<ret>'
 check sysmon-quit   'systest: PASS'         'run sysmon' '<ret>' '<pause>' '<esc>' '<pause>' systest '<ret>'
@@ -1425,6 +1448,7 @@ check logview       'logview: PASS'         'run logview test' '<ret>' '<pause>'
 check_all logview-crash 'Squirrel-OS/2 started|crashed crash (pid 1): page fault|ended crash (pid 1), exit code -1|gfx: Lines 1-5 of 5' 'run crash' '<ret>' '<pause>' 'run logview' '<ret>' '<pause>' '<gfx>'
 check_all logview-filter 'gfx: Lines 1-3 of 5|gfx: filter: crash' 'run crash' '<ret>' '<pause>' 'run logview' '<ret>' '<pause>' '/' 'crash' '<ret>' '<pause>' '<gfx>'
 check_all logview-file 'gfx: lv.txt|gfx: acorns and oak' 'put lv.txt acorns and oak' '<ret>' 'run logview lv.txt' '<ret>' '<pause>' '<gfx>'
+check_all logview-spaced-path 'gfx: lv trace.txt|gfx: acorns and oak' 'put "lv trace.txt" acorns and oak' '<ret>' 'run logview lv trace.txt' '<ret>' '<pause>' '<gfx>'
 check logview-quit  'systest: PASS'         'run logview' '<ret>' '<pause>' '<esc>' '<pause>' systest '<ret>'
 check diskutil      'diskutil: PASS'        'run diskutil test' '<ret>' '<pause>' '<pause>' '<pause>' '<pause>'
 check_all diskutil-check 'gfx: hd1 (data disk): SQFS, 2048 sectors, 1024 KB|gfx: Check: no problems found' 'run diskutil' '<ret>' '<pause>' 'c' '<pause>' '<gfx>'
