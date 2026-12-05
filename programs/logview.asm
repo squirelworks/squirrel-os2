@@ -58,15 +58,7 @@ main:
     cmp byte [esi], 0
     je .klog
     mov edi, fname
-    mov ecx, 60
-.cp:
-    lodsb
-    cmp al, ' '
-    jbe .cpd
-    stosb
-    loop .cp
-.cpd:
-    mov byte [edi], 0
+    call scopy                   ; the loader bounds the argument to 63 bytes
     mov byte [source], 1
     jmp .open
 .klog:
@@ -342,11 +334,18 @@ split_lines:
     mov al, [esi+ebx]
     inc ebx
     cmp al, 13
-    jne .c1
+    jne .lf
     mov byte [esi+ebx-1], 0
-.c1:
+    cmp ebx, ecx
+    jae .done
+    cmp byte [esi+ebx], 10      ; consume CRLF as a single line ending
+    jne .start                 ; a bare CR ends the line too
+    inc ebx
+    jmp .end_line
+.lf:
     cmp al, 10
     jne .c
+.end_line:
     mov byte [esi+ebx-1], 0
     cmp ebx, ecx                ; a last newline ends the last line
     jb .start
@@ -807,7 +806,7 @@ w_me db 'started logview', 0
 w_started db 'started ', 0
 w_gamma db 'GAMMA', 0
 t_name db 'lvtest.txt', 0
-t_text db 'alpha', 10, 'beta gamma', 13, 10, 10, 'Gamma delta', 10, 'last line'
+t_text db 'alpha', 10, 'beta gamma', 13, 10, 10, 'Gamma delta', 13, 'last line'
 t_text_len equ $ - t_text
 m_nogfx db 'logview: no graphics', 10, 0
 m_nomem db 'logview: no memory', 10, 0

@@ -58,6 +58,25 @@ python3 tools/sqfs.py data.img format 1024
 python3 tools/sqfs.py data.img put hello      # then in the OS: run hello world
 ```
 
+## Native sqgui smoke demo
+
+SquirrelSoft owns the optional native `sqguidemo` and its Zig build under
+`libs/sqgui/os2/`. It uses the existing i386 ELF32 loader and `int 0x80`
+window syscalls. Use a SquirrelSoft checkout with the native demo from issue
+[`squirrelsoft#30`](https://github.com/squirelworks/squirrelsoft/issues/30).
+
+```sh
+tools/build.sh
+(cd ../squirrelsoft && sh libs/sqgui/os2/build.sh)
+sh tools/smoke-sqgui-demo.sh ../squirrelsoft/libs/sqgui/build/sqguidemo
+```
+
+The smoke script needs Python 3 and QEMU on a host that supports the harness's
+Unix monitor socket. It creates a temporary SQFS disk, opens the window, sends
+Space and Alt+F4, and requires `sqgui: PASS` on return to text mode. The app
+must process a paint event and the Space toggle and successfully submit its
+frames for this result.
+
 ## Regression run
 
 `tools/regress.sh` builds the image and types scripted commands into headless QEMU,

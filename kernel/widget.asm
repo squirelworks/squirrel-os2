@@ -46,6 +46,8 @@ WK_DOWN         equ 0x19        ; ASCII control codes CAN and EM)
 WK_DEL          equ 0x7F        ; Delete (1.9.2)
 WK_LEFT         equ 0x11        ; DC1 / DC2 for the side arrows (2.2-sysmenu)
 WK_RIGHT        equ 0x12
+WK_HOME         equ 0x01        ; first / last item (desktop key mapping)
+WK_END          equ 0x05
 
 MSG_BUTTON      equ 0x42000000  ; 'B' in the top byte, the button's code below
 WG_BTN_PAD      equ 2           ; pixels between a button's box and its text

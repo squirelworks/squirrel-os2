@@ -878,24 +878,8 @@ pm_wm:
 ; a double-click: CF set (open it). Elsewhere: CF clear, nothing.
 pm_press:
     pushad
-    xor esi, esi
-.i:
-    cmp esi, [pm_gn+ebp*4]
-    jae .none
-    imul edi, ebp, PM_IMAX
-    add edi, esi
-    mov edx, eax
-    sub edx, [pm_gx+edi*4]
-    cmp edx, PM_CW
-    jae .n
-    mov edx, ebx
-    sub edx, [pm_gy+edi*4]
-    cmp edx, PM_CH
-    jb .hit
-.n:
-    inc esi
-    jmp .i
-.hit:
+    call pm_hit_icon
+    jc .none
     cmp esi, [pm_gsel+ebp*4]
     jne .new
     cmp edi, [pm_last]
@@ -918,6 +902,32 @@ pm_press:
 .none:
     popad
     clc
+    ret
+
+; ebp = group, eax/ebx = client point. Match the last painted icon cell.
+; Returns esi = icon index and edi = slot, or CF set on a miss.
+pm_hit_icon:
+    mov esi, [pm_gn+ebp*4]
+.i:
+    dec esi
+    js .miss
+    imul edi, ebp, PM_IMAX
+    add edi, esi
+    mov edx, eax
+    sub edx, [pm_gx+edi*4]
+    cmp edx, PM_CW
+    jae .n
+    mov edx, ebx
+    sub edx, [pm_gy+edi*4]
+    cmp edx, PM_CH
+    jb .hit
+.n:
+    jmp .i
+.hit:
+    clc
+    ret
+.miss:
+    stc
     ret
 
 ; ecx, edx = how far the pointer went since the press: a drag of at
@@ -1290,24 +1300,8 @@ pm_ctx_at:
 ; as half a double-click; Sarah #186).
 pm_pick:
     pushad
-    xor esi, esi
-.i:
-    cmp esi, [pm_gn+ebp*4]
-    jae .r
-    imul edi, ebp, PM_IMAX
-    add edi, esi
-    mov edx, eax
-    sub edx, [pm_gx+edi*4]
-    cmp edx, PM_CW
-    jae .n
-    mov edx, ebx
-    sub edx, [pm_gy+edi*4]
-    cmp edx, PM_CH
-    jb .hit
-.n:
-    inc esi
-    jmp .i
-.hit:
+    call pm_hit_icon
+    jc .r
     mov [pm_gsel+ebp*4], esi
     mov byte [pm_dirty], 1
 .r:
@@ -1621,7 +1615,8 @@ cmd_dkctx_run:
 ; its own; a press on calc chooses it, a drag of (40, 16) moves it and
 ; saves; the places read back put it there again; a second press soon
 ; after on calc is a double-click, a late one is not; arrange puts it
-; back in its row. Prints `pm: PASS` or `pm: FAIL`.
+; back in its row; overlapping cells pick the last-painted icon for both
+; pm_press and pm_pick. Prints `pm: PASS` or `pm: FAIL`.
 cmd_pmtest_run:
     call wm_screen
     jnc .ok
@@ -1729,6 +1724,38 @@ cmd_pmtest_run:
     mov eax, [pm_tx]
     cmp [pm_gx+edi*4], eax
     mov byte [pm_tstep], 13
+    jne .bad
+    mov byte [pm_tstep], 14
+    mov eax, [pm_gx]
+    mov ebx, [pm_gy]
+    mov [pm_gx+4], eax          ; stack icon 1 over icon 0 (1 paints last)
+    mov [pm_gy+4], ebx
+    add eax, 4                  ; press inside the shared cell
+    add ebx, 4
+    mov ecx, 5000
+    call pm_press
+    cmp dword [pm_drag], 1      ; topmost (last painted) for drag
+    jne .bad
+    cmp dword [pm_gsel], 1
+    jne .bad
+    mov dword [pm_drag], -1
+    mov dword [pm_gsel], 0
+    call pm_pick                ; same hit for context-menu select
+    cmp dword [pm_gsel], 1
+    jne .bad
+    mov dword [pm_gx+4], 200    ; move icon 1 away: only 0 under the point
+    mov dword [pm_gy+4], 200
+    mov dword [pm_drag], -1
+    mov dword [pm_gsel], 1
+    mov eax, [pm_gx]
+    mov ebx, [pm_gy]
+    add eax, 4
+    add ebx, 4
+    mov ecx, 6000
+    call pm_press
+    cmp dword [pm_drag], 0
+    jne .bad
+    cmp dword [pm_gsel], 0
     jne .bad
     jmp .end
 .bad:
