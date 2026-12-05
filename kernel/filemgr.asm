@@ -782,8 +782,8 @@ fm_pkey:
     jne .cancel
     jmp .apply
 .go:
-    cmp dword [fm_inn], 0       ; keep the prompt open until a name is typed
-    je .r
+    cmp dword [fm_inn], 0       ; empty Enter cancels (same as Esc)
+    je .cancel
 .apply:
     call fm_do
     mov byte [fm_op], 0
