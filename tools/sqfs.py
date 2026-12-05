@@ -138,6 +138,8 @@ class Disk:
             alias = name[:NAMELEN - 2 - len(str(k))] + '~' + str(k)
             if alias not in taken:
                 break
+        else:
+            sys.exit('sqfs: no free short alias for %r' % name)
         e.name, e.lfn = alias, need
         s = name_sum(e.pack()[:NAMELEN])
         i = self.entries.index(e)
