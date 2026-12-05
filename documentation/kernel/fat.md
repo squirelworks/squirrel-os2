@@ -131,6 +131,8 @@ agreed with the desktop stream: it owns these classes, the desktop only sends th
 `tools/fatimg.py` is the host side: `format SIZE_KB [12|16|32] [--part]`, `ls`, `put`, `get`,
 `mkdir`, `check`. The same empty-volume layout is written in the OS by
 `run diskutil format hd2 12|16|32` (`../apps/diskutil.md`).
+The host formatter sizes each FAT copy to hold all data-cluster entries and
+the two reserved entries, including at whole-sector capacity boundaries.
 
 ## Limitations
 

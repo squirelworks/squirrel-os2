@@ -80,9 +80,11 @@ thunks for the remaining 32-bit kernel, 32-bit programs in compatibility mode). 
 - The 64-bit IDT installs everyday gates for IRQ0 (timer), IRQ1 (keyboard), IRQ12 (mouse) and
   `int 0x80` (trap gate, DPL 3). Those stubs call the shared 32-bit ISR / syscall bodies through
   nestable `lm64_call32` (free-list frames, separate from `lm_thunk*` slots, so a timer IRQ
-  during a thunk is safe; overflow EOIs both PICs and counts `lm_nest_overflow`). The nest
-  frame pointer rides the process stack so a yield inside `syscall_isr_body` still returns
-  through `lm64_call32_ret`. Native `int 0x80` result comes back in `eax` (not a global).
+  during a thunk is safe; overflow EOIs both PICs and counts `lm_nest_overflow`). The chosen
+  frame rides in `rbx`/`ebx` across the far jump into the 32-bit body (not a global — a
+  nested IRQ must not overwrite the outer frame pointer), then rides the process stack so a
+  yield inside `syscall_isr_body` still returns through `lm64_call32_ret`. Native `int 0x80`
+  result comes back in `eax` (not a global).
 - Linux under a permanent stay uses returnable `lx_syscall_body` through `lm64_call32`
   (**2.9-syscall64** / #221); `lx_isr` (`iretd`) remains for the 32-bit IDT path. BSD under
   stay still returns `-ENOSYS` (CF/stack follow-up).

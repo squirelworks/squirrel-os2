@@ -28,7 +28,7 @@ CPR_DELAY   equ 5
 CPR_DATE    equ 6
 CPR_TIME    equ 7
 
-CP_NSCHEME  equ 4
+CP_NSCHEME  equ 6
 
 ; ---------- applying ----------
 
@@ -1335,11 +1335,15 @@ cp_schemes:
     db 0x02, 0x14, 0x38, 0                      ; Forest: green, brown
     db 0x05, 0x04, 0x38, 0                      ; Plum: magenta, red
     db 0x38, 0x01, 0x00, 0                      ; Slate: dark grey, blue
-cp_snames dd cp_n_warp, cp_n_forest, cp_n_plum, cp_n_slate
+    db 0x13, 0x01, 0x38, 0                      ; Classic: teal, navy
+    db 0x39, 0x09, 0x01, 0                      ; Luna: bright blue, royal blue
+cp_snames dd cp_n_warp, cp_n_forest, cp_n_plum, cp_n_slate, cp_n_classic, cp_n_luna
 cp_n_warp db 'Warp', 0
 cp_n_forest db 'Forest', 0
 cp_n_plum db 'Plum', 0
 cp_n_slate db 'Slate', 0
+cp_n_classic db 'Classic', 0
+cp_n_luna db 'Luna', 0
 
 ; the live colours wm_paint draws with (2.3-control)
 th_desk db TH_DESKTOP
@@ -1422,7 +1426,7 @@ cp_path db '/desktop/control.cfg', 0
 cp_bye db 'Control Panel closed.', 10, 0
 cp_saved db 'Control Panel closed; settings saved.', 10, 0
 cp_m_nosave db 'control: the settings could not be saved', 10, 0
-cp_m_bad db 'control: show | scheme 0-3 | dblclick 10-200 | swap 0-1 | speed 1-3 | rate 0-31 | delay 0-3 | date YYYY-MM-DD | time HH:MM:SS', 10, 0
+cp_m_bad db 'control: show | scheme 0-5 | dblclick 10-200 | swap 0-1 | speed 1-3 | rate 0-31 | delay 0-3 | date YYYY-MM-DD | time HH:MM:SS', 10, 0
 cp_m_head db 'control: ', 0
 cp_m_kok db 'kbd ok', 0
 cp_m_kno db 'kbd no answer', 0
