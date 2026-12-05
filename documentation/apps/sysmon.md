@@ -3,6 +3,7 @@
 `run sysmon` shows what the machine is doing, from a snapshot it takes twice a second through `GUI_SYSINFO` (`../kernel/syscalls.md`). It is a program on the data disk (`programs/sysmon.asm`) built on `SYS_GUI` and `gui.inc` (`gui-programs.md`).
 
 - **CPU**: how busy the CPU was since the last snapshot (the timer ticks it did not find the CPU halted in the idle loop), the time since boot, how many of the 8 process slots are in use, and a graph of the last 64 snapshots.
+A successful priority change appears immediately. CPU readings still cover the interval between timed snapshots, which the self-test verifies.
 - **Memory**: the 4 KB pages the kernel manages, used, free and all of them (in KB) with a bar, and how many times the timer has switched processes.
 - **Processes**: pid, state, priority, the share of the CPU each had since the last snapshot, the CPU time each has used (seconds), memory (its own address space; `kernel` for the shell and the built-in apps) and name.
 
