@@ -91,6 +91,7 @@ the rest of the line as before. The 32-byte entry and the table stay as they are
 | 31 | Sequence number, 1 for the first 23 characters |
 
   The owner's byte 30 (`DE_LFN`, reserved before 2.7) counts its continuation entries.
+  If the count exceeds the format's three-part limit, the kernel uses the entry's short alias.
 - Either the long name or the alias finds the file: `fs_find_in` compares both, so programs that
   use the 16-byte name from `SYS_READDIR`, the file browser and the installer keep working.
   `ls`, `pwd` and the prompt show long names.

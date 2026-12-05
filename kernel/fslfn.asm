@@ -21,6 +21,7 @@
 ; See documentation/kernel/filesystem.md.
 
 LFN_PART      equ 23              ; characters per continuation entry
+LFN_MAX_PARTS equ (FS_LNAMEMAX + LFN_PART - 1) / LFN_PART
 LFN_SUM       equ 23              ; offset of the checksum
 LFN_OWNER     equ 30
 LFN_SEQ       equ 31
@@ -66,11 +67,13 @@ lfn_is_part:
     ret
 
 ; edi = entry -> esi = its whole name: the entry's own name field, or the
-; name put together in lfn_buf. A part that is missing gives the alias.
+; name put together in lfn_buf. An invalid count or missing part gives the alias.
 lfn_name:
     mov esi, edi
     cmp byte [edi+DE_LFN], 0
     je .r
+    cmp byte [edi+DE_LFN], LFN_MAX_PARTS
+    ja .r
     pushad
     call lfn_sum
     mov bl, al                  ; checksum the parts must carry
@@ -580,7 +583,7 @@ lfn_free_count:
     pop ecx
     ret
 
-lfn_buf times 3*LFN_PART+1 db 0   ; (a 63-character name has 3 parts)
+lfn_buf times LFN_MAX_PARTS*LFN_PART+1 db 0
 lfn_try times FS_NAMELEN db 0
 align 4
 lfn_entry dd 0
