@@ -920,10 +920,15 @@ lm_nest_free_range:
 
 ; eax = 32-bit near routine -> call it in compatibility mode and return
 ; here in 64-bit. Nestable free-list frames (separate from lm_thunk* slots).
-; Used by 64-bit IRQ and syscall gates. A yield/switch inside the 32-bit
-; body is safe: the frame pointer is pushed on the process stack and
-; returned in ebx across the far jump, so lm_nest_cur is not consulted
-; after the body runs. CF set if every frame is busy (caller should EOI).
+; Used by 64-bit IRQ and syscall gates. The chosen frame rides in rbx/ebx
+; across the far jump into lm64_call32_run (high-image addresses fit in
+; 32 bits). A nested IRQ that also calls lm64_call32 must not share a
+; global slot pointer: writing lm_nest_cur then reading it after retfq
+; raced with an inner call, freed the wrong frame, and wedged busy
+; ring-3 loops (sysmon/grapher/sheet self-tests under lm64). A yield/
+; switch inside the 32-bit body is safe: the frame pointer is pushed on
+; the process stack and returned in ebx across the far jump back.
+; CF set if every frame is busy (caller should EOI).
 BITS 64
 lm64_call32:
     push rbx
@@ -942,7 +947,7 @@ lm64_call32:
     inc dword [rel lm_nest_sp]
     mov [rbx], eax                  ; frame.target
     mov [rbx+8], rsp                ; frame.rsp64
-    mov [rel lm_nest_cur], rbx
+    ; rbx = frame; keep it for lm64_call32_run (do not use a global)
     push qword 0x08
     lea rax, [rel lm64_call32_run]
     push rax
@@ -962,7 +967,7 @@ BITS 32
 lm64_call32_run:
     mov ax, 0x10
     mov ss, ax
-    mov ebx, [lm_nest_cur]
+    ; ebx = frame from lm64_call32 (rbx across retfq)
     mov esp, [ebx+8]                ; low half of saved rsp64
     mov ax, USER_DS
     mov ds, ax
@@ -980,7 +985,7 @@ lm64_call32_ret:
     mov ss, ax
     mov ds, ax
     mov es, ax
-    ; rbx = nest frame from the 32-bit side (not the global lm_nest_cur)
+    ; rbx = nest frame from the 32-bit side
     mov rsp, [rbx+8]
     mov dword [rbx+4], 0            ; free the slot
     dec dword [rel lm_nest_sp]
@@ -1752,7 +1757,6 @@ lm_exc_rbp    dd 0
 lm_nest_sp    dd 0             ; lm64_call32 in-use count
 lm_nest_overflow dd 0          ; times LM_NEST_MAX blocked a call32
 align 8
-lm_nest_cur   dq 0             ; frame chosen for the current lm64_call32 entry
 lm_thunk64_rsp dq 0            ; RSP saved across lm_thunk32
 lm_pic1       db 0
 lm_pic2       db 0

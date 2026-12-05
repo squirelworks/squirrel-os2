@@ -26,6 +26,7 @@ The chosen row of the pane with the focus is blue; the other pane's chosen row i
 | f | the File menu at the chosen row: Copy..., Move..., Rename..., New directory..., Delete (the arrows and Enter, or a click, choose; Esc closes it) |
 | Left / Right | Details: the tree / the list gets the focus; Icon: previous / next icon |
 | Up / Down | the row before / after; in the tree the list follows; Icon: up / down a grid row |
+| Home / End | first / last entry in the focused pane or icon grid; in the tree the directory follows |
 | Enter | in the list or Icon view, open the chosen directory |
 | Backspace | up to the parent directory |
 | c | copy the chosen file: asks *Copy to:* |
@@ -59,7 +60,7 @@ Then it removes them. It prints `fm: PASS` or `fm: FAIL at N`.
 - **Details:** two panes, list has `sub` then `a.txt`, tree depth of `/fv` is 1, tree width is the left third;
 - **Tree:** one full-width pane, tree still names `/fv` at depth 1;
 - **Icon:** folder-icon yellow body and black outline pixels (as `icontest`); the selection band covers the caption row; an unselected caption stays pane white; `fm_hit` on the second icon and Right arrow move the selection;
-- switching back with `d` restores Details.
+- Home and End select the first and last icons and tree rows; switching back with `d` restores Details.
 
 Then it removes `/fv` and prints `foldview: PASS` or `foldview: FAIL at N`. Check `fold-views`.
 

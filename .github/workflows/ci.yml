@@ -114,6 +114,20 @@ jobs:
           tools/regress.sh 2>&1 | tee regress.log
           status=${PIPESTATUS[0]}
           set -e
+          # Local runs may skip missing firmware. CI provisions both OVMF
+          # variants and must fail if the hardware group skips either one.
+          case " $REGRESS_GROUPS " in
+            *" hw "*)
+              for check in uefi-x64 uefi-x64-mem uefi-x64-gop uefi-ia32; do
+                if ! grep -Fxq "ok   $check" regress.log; then
+                  status=1
+                  if ! grep -q "^FAIL $check " regress.log; then
+                    printf 'FAIL %s (required OVMF check did not run)\n' "$check" | tee -a regress.log
+                  fi
+                fi
+              done
+              ;;
+          esac
           mins=$(( ($(date +%s) - start + 59) / 60 ))
           {
             echo "### regress.sh ${{ matrix.flavour }} shard ${{ matrix.shard }} (${{ matrix.groups }}): $(grep -c '^ok ' regress.log) ok, $(grep -c '^FAIL ' regress.log) FAIL, $(grep -c '^skip ' regress.log) skipped, ${mins} min"
