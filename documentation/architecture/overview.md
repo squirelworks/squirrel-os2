@@ -66,16 +66,17 @@ may be written in freestanding C. NASM stays for boot, entry stubs, and all
 existing assembly. This records
 [squirrelsoft `docs/CONTINUANCE.md` decision 3a](https://github.com/squirelworks/squirrelsoft/blob/main/docs/CONTINUANCE.md#3a-write-new-kernel-code-in-freestanding-c).
 
-**Recommendation / intended compile and link story**
+**Compile and link path (2.9.25)**
 
-- Compile C with `-ffreestanding -mno-red-zone -fno-pic` (and the usual
-  freestanding companions the build will pin when C lands: no libc, no
-  red-zone on x86-64, position-dependent code matching the flat kernel image).
-- Link the resulting objects into the same flat kernel image the NASM build
-  already produces; C entry points are called from NASM stubs (and the reverse
-  as needed). No separate C runtime or ELF kernel image is implied yet.
-- Keep rewriting existing NASM out of scope unless a subsystem is being
-  replaced on purpose.
+- `tools/build-kernel-c.sh` compiles an x86-64 ELF object with
+  `-ffreestanding -mno-red-zone -fno-pic` and restricts generated code to general-purpose registers.
+- `kernel/c/kernel.ld` resolves the object at the high image base (1 MiB).
+  The linker requires the entry symbol at byte zero and rejects writable storage
+  and runtime initialization. `objcopy` extracts the code and read-only data that NASM embeds
+  at the start of the high image in both build flavours.
+- `lmtest` calls the C probe from 64-bit code using the System V AMD64 ABI and
+  checks its full-width result. The same `lm-test` regression runs after a
+  normal protected-mode boot and after an everyday long-mode boot.
 
 **Why**
 
@@ -84,13 +85,6 @@ existing assembly. This records
 - squirrelsoft cores (`sqmath`, `sqqr`, `sqdsp`, `sqfelica`, `sqgui`) and
   SquirrelBIOS `common/efi` drivers are already freestanding C and can be
   linked rather than re-implemented in NASM (suite decision 3b follows later).
-
-**What this change does *not* do**
-
-- No C sources land in this documentation PR.
-- The build (`tools/build.sh`) is not switched; only the intended flags and
-  flat-image link story are recorded so 2.9-lm-kernel can adopt them without
-  re-opening the language question.
 
 See also `HANDOFF.md` (2.9-lm-kernel) and `ROADMAP.md` (2.8–2.9).
 

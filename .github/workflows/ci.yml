@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install build tools
-        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends nasm
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends nasm gcc binutils
 
       - name: Docs honesty (CONTINUANCE §3c)
         run: python3 tools/docs_lint.py
@@ -94,7 +94,7 @@ jobs:
         env:
           REGRESS_GROUPS: ${{ matrix.groups }}
         run: |
-          set -- nasm python3 python3-numpy qemu-system-x86
+          set -- nasm gcc binutils python3 python3-numpy qemu-system-x86
           # Only the hardware group boots UEFI images.
           case " $REGRESS_GROUPS " in
             *" hw "*) set -- "$@" ovmf ovmf-ia32 ;;

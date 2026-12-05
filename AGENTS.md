@@ -11,7 +11,7 @@ Squirrel-OS/2: an original x86 operating system in NASM, in the spirit of OS/2 W
   [squirrelsoft `docs/AGENT_LANES.md`](https://github.com/squirelworks/squirrelsoft/blob/main/docs/AGENT_LANES.md).
   Do not take the other lane's open boxes; shared files (`HANDOFF.md`, `TODO.md`,
   `ROADMAP.md`, `kernel/pm.asm`, `tools/regress.sh`) need coordinated rebases.
-- **Build:** `tools/build.sh` (needs `nasm`, `python3`). **Test:** `tools/regress.sh` (needs
+- **Build:** `tools/build.sh` (needs `nasm`, `python3`, GCC and GNU binutils for x86-64 ELF). **Test:** `tools/regress.sh` (needs
   `qemu-system-i386`, `qemu-system-x86_64`, `python3-numpy`, `ovmf`). CI runs both on every PR.
 - **PRs:** base on `main`; never stack on another feature branch; group related boxes into one
   sizeable PR; confirm the PR targets `main`, is mergeable and CI `regress` is green.

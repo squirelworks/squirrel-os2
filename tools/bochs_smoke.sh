@@ -10,7 +10,9 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 work=${TMPDIR:-/tmp}/squirrel-bochs
 rm -rf "$work"; mkdir -p "$work"; cd "$work"
 sqfs() { python3 "$root/tools/sqfs.py" data.img "$@" >/dev/null; }
-(cd "$root/kernel" && nasm -f bin boot.asm -o "$work/boot.bin" && nasm -f bin pm.asm -o "$work/pm.bin")
+sh "$root/tools/build-kernel-c.sh" "$work"
+(cd "$root/kernel" && nasm -f bin boot.asm -o "$work/boot.bin" \
+    && nasm -f bin -i "$work/" pm.asm -o "$work/pm.bin")
 cat boot.bin pm.bin > hd.img
 size() { truncate -s $(($2 * 16 * 63 * 512)) "$1"; }   # whole cylinders
 size hd.img 10

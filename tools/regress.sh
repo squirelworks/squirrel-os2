@@ -56,9 +56,10 @@ python3 "$root/tools/docs_lint.py" || exit 1
 python3 "$root/tools/mkstrings.py" --check || exit 1
 python3 "$root/tools/mkfont.py" --check || exit 1
 python3 "$root/tools/mkicon.py" --check || exit 1   # 2.3-icons
+sh "$root/tools/build-kernel-c.sh" "$out"
 (cd "$root/kernel" && nasm -f bin boot.asm -o "$out/boot.bin" \
-    && nasm -f bin pm.asm -o "$out/pm.bin" 2>/dev/null \
-    && nasm -f bin -DLM_BOOT64 pm.asm -o "$out/pm-lm64.bin" 2>/dev/null)
+    && nasm -f bin -i "$out/" pm.asm -o "$out/pm.bin" 2>/dev/null \
+    && nasm -f bin -i "$out/" -DLM_BOOT64 pm.asm -o "$out/pm-lm64.bin" 2>/dev/null)
 cat "$out/boot.bin" "$out/pm.bin" > "$out/os.img"
 cat "$out/boot.bin" "$out/pm-lm64.bin" > "$out/os-lm64.img"
 rm -f "$out/pm-lm64.bin"
@@ -941,7 +942,7 @@ unset QEMU_EXTRA
 # 2.8-lm-entry: a round trip through long mode (qemu-system-x86_64), and a clean refusal without it
 export QEMU_BIN=qemu-system-x86_64
 # On the i386 flavour these enter/leave on os.img; on lm64 the everyday image
-# already stays (lm-boot / lm-thunk still PASS).
+# already stays (lm-boot / lm-thunk still PASS). Both call the linked C probe.
 check lm-test       'lm: PASS'              lmtest '<ret>'
 check_all lm-again  'lm: PASS|systest: PASS' lmtest '<ret>' lmtest '<ret>' systest '<ret>'
 # 2.9-lm-kernel (IDT first): stay in long mode with a 64-bit IDT; timer IRQs via 64-bit gates
