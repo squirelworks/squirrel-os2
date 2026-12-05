@@ -50,11 +50,19 @@ def fmt(path, size_kb, bits, part, label):
         spc = 1
     rootsecs = (rootents * 32 + SECTOR - 1) // SECTOR
     while True:
-        fatsz = 1
-        for _ in range(20):
-            clusters = (sects - rsvd - nfats * fatsz - rootsecs) // spc
-            need = ((clusters + 2) * bits + 7) // 8
-            fatsz = (need + SECTOR - 1) // SECTOR
+        available = sects - rsvd - rootsecs
+        # More FAT sectors increase table capacity and leave fewer clusters.
+        # Find the smallest sufficient size without bouncing across a boundary.
+        low, high = 1, max(1, available // nfats)
+        while low < high:
+            mid = (low + high) // 2
+            clusters = (available - nfats * mid) // spc
+            if clusters + 2 <= mid * SECTOR * 8 // bits:
+                high = mid
+            else:
+                low = mid + 1
+        fatsz = low
+        clusters = (available - nfats * fatsz) // spc
         if bits == 12 and clusters >= 4085 or bits == 16 and clusters >= 65525:
             spc *= 2
             if spc > 128:

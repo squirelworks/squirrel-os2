@@ -11,6 +11,10 @@ A successful priority change appears immediately. CPU readings still cover the i
 
 Up and Down (or a click on a row) pick a process; at first it is the monitor itself. `+` and `-` raise and lower the picked process's priority, from 0 to 3; a higher priority runs first (`../kernel/processes.md`). Esc quits.
 
+The selection follows the same PID as rows move during refreshes. If the selected process exits, selection returns to the monitor.
+
 ## Checks
 
 `run sysmon test` checks the snapshot against what the program knows of itself: its pid, name, state and memory; that spinning for 0.3 s adds to its CPU time and yielding for 0.3 s (nobody else wanting the CPU) adds idle time; that it can set its own priority to 2 and back while priority 9 and pid 9999 are refused; that the kernel log has the boot line and `started sysmon`; that an unknown part is refused; and that a busy stretch shows as more than 50 % CPU, for the system and for the monitor's own row. It prints `sysmon: PASS`. The regress run also reads the window (`sysmon-view`) and raises the shell's priority from it (`sysmon-prio`, seen in `ps`).
+
+The self-test also selects the shell and verifies that a process refresh retains that PID.
