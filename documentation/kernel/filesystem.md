@@ -91,6 +91,7 @@ the rest of the line as before. The 32-byte entry and the table stay as they are
 | 31 | Sequence number, 1 for the first 23 characters |
 
   The owner's byte 30 (`DE_LFN`, reserved before 2.7) counts its continuation entries.
+  If the count exceeds the format's three-part limit, the kernel uses the entry's short alias.
 - Either the long name or the alias finds the file: `fs_find_in` compares both, so programs that
   use the 16-byte name from `SYS_READDIR`, the file browser and the installer keep working.
   `ls`, `pwd` and the prompt show long names.
@@ -100,7 +101,9 @@ the rest of the line as before. The 32-byte entry and the table stay as they are
 - **Older kernels** show the alias, never list the continuation entries, and never allocate over
   them. If one deletes or renames the owner, its parts no longer match it (index or checksum), and
   the next 2.7 mount frees them (`lfn_sweep`).
-- `tools/sqfs.py` reads and writes long names the same way.
+- `tools/sqfs.py` reads and writes long names using this format. A host write
+  fails without changing the image if all 99 short alias candidates in the
+  destination directory are occupied.
 - `lfntest` creates a 49-character name, reads it back through the alias, checks the next alias
   is `~2`, moves it into a directory under another long name and back to a short one, checks that
   the continuation entries are freed and that 64 characters are refused.

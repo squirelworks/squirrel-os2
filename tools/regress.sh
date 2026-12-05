@@ -9,8 +9,6 @@
 #        (2.9-lm-kernel everyday long-mode flavour). Both flavours run in CI.
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
-out=${TMPDIR:-/tmp}/squirrel-os2-build
-mkdir -p "$out"
 groups=${REGRESS_GROUPS:-}
 flavour=${REGRESS_FLAVOUR:-i386}
 case "$flavour" in
@@ -29,6 +27,17 @@ if [ -n "$groups" ]; then
     echo "groups: $groups"
 fi
 echo "flavour: $flavour"
+out=$(mktemp -d "${TMPDIR:-/tmp}/squirrel-os2-build.XXXXXXXX")
+cleanup() {
+    status=$?
+    if [ "$status" -eq 0 ]; then
+        rm -rf -- "$out" || printf 'warning: could not remove %s\n' "$out" >&2
+    else
+        printf 'retained regression files: %s\n' "$out" >&2
+    fi
+    exit "$status"
+}
+trap cleanup 0
 # After a check that clears QEMU_BIN (UEFI / nolm), restore the flavour default.
 flavour_qemu_restore() {
     case "$flavour" in
@@ -806,7 +815,10 @@ check cp-rate-boot  'scheme 2 Plum, dblclick 70, swap 0, speed 2, rate 4, delay 
 check_all cp-time   'gfx: The clock is set.|gfx: 12:34:5' control '<ret>' '<pause>' '<down>' '<down>' '<down>' '<down>' '<down>' '<down>' '<down>' '<ret>' '12:34:56' '<ret>' '<pause>' '<gfx>'
 check cp-date-bad   'gfx: That is not a date or time.' control '<ret>' '<pause>' '<down>' '<down>' '<down>' '<down>' '<down>' '<down>' '<ret>' '2029-13-01' '<ret>' '<pause>' '<gfx>'
 check cp-cmd-date   'date 2030-07-04 time 08:00:0' 'control date 2030-07-04' '<ret>' 'control time 08:00:00' '<ret>'
-check cp-bad        'control: show | scheme 0-3' 'control speed 9' '<ret>'
+check cp-classic    'scheme 4 Classic'      'control scheme 4' '<ret>' 'control show' '<ret>'
+check cp-luna       'scheme 5 Luna'         'control scheme 5' '<ret>' 'control show' '<ret>'
+check cp-theme-boot 'scheme 5 Luna'         'control show' '<ret>'
+check cp-bad        'control: show | scheme 0-5' 'control scheme 6' '<ret>'
 check cptest        'cp: PASS'              cptest '<ret>' '<pause>'
 check cp-text       'systest: PASS'         cptest '<ret>' '<pause>' systest '<ret>'
 disk=$pm_disk
@@ -1437,6 +1449,7 @@ check logview       'logview: PASS'         'run logview test' '<ret>' '<pause>'
 check_all logview-crash 'Squirrel-OS/2 started|crashed crash (pid 1): page fault|ended crash (pid 1), exit code -1|gfx: Lines 1-5 of 5' 'run crash' '<ret>' '<pause>' 'run logview' '<ret>' '<pause>' '<gfx>'
 check_all logview-filter 'gfx: Lines 1-3 of 5|gfx: filter: crash' 'run crash' '<ret>' '<pause>' 'run logview' '<ret>' '<pause>' '/' 'crash' '<ret>' '<pause>' '<gfx>'
 check_all logview-file 'gfx: lv.txt|gfx: acorns and oak' 'put lv.txt acorns and oak' '<ret>' 'run logview lv.txt' '<ret>' '<pause>' '<gfx>'
+check_all logview-spaced-path 'gfx: lv trace.txt|gfx: acorns and oak' 'put "lv trace.txt" acorns and oak' '<ret>' 'run logview lv trace.txt' '<ret>' '<pause>' '<gfx>'
 check logview-quit  'systest: PASS'         'run logview' '<ret>' '<pause>' '<esc>' '<pause>' systest '<ret>'
 check diskutil      'diskutil: PASS'        'run diskutil test' '<ret>' '<pause>' '<pause>' '<pause>' '<pause>'
 check_all diskutil-check 'gfx: hd1 (data disk): SQFS, 2048 sectors, 1024 KB|gfx: Check: no problems found' 'run diskutil' '<ret>' '<pause>' 'c' '<pause>' '<gfx>'
